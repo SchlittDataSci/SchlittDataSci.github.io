@@ -2076,13 +2076,13 @@ function exportTableCsv() {
 // Full event-report export with sources — reports are ephemeral, this is the audit trail.
 function exportEventsCsv() {
   const q = v => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  const head = 'Latest report,Event title,Pathogen,Country,Location,Scope,Event status,Developments,Risk severity,Risk rationale,Latitude,Longitude,Source URLs';
+  const head = 'Latest report,Event title,Pathogen,Country,Location,Scope,Event status,Developments,Risk severity,Risk rationale,Latitude,Longitude,Source URLs,Coordinate precision';
   const body = visibleReports().map(({r}) => [
     r.date, r.title, r.pathogen, r.country, r.place,
     isNational(r.place) ? 'National' : 'Subnational',
     r.status || '', (r.developments || []).map(d => [d.label, d.text].filter(Boolean).join(': ')).join(' | '),
     r.risk, r.riskRationale || '',
-    r.lonlat ? r.lonlat[1] : '', r.lonlat ? r.lonlat[0] : '', (r.urls || []).join('; ')
+    r.lonlat ? r.lonlat[1] : '', r.lonlat ? r.lonlat[0] : '', (r.urls || []).join('; '), r.coordinatePrecision || ''
   ].map(q).join(','));
   const csv = [head, ...body].join('\n');
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
@@ -4537,6 +4537,7 @@ function tooltipHTMLBase(m) {
   return `<p class="t-title">${m.title||m.country}</p>
     <div class="t-sub">${m.disease||''}${m.place?' \u00b7 '+m.place:''}</div>
     <div class="t-sub" style="margin-top:-3px">${scope}${doc?' \u00b7 '+doc.label:''}</div>
+    ${m.coordinateNote ? `<div class="t-sub">${esc(m.coordinateNote)}</div>` : ''}
     <div class="t-row"><span>Risk severity</span><span style="color:${fill};font-weight:600">${m.risk} / 9</span></div>
     <div class="t-row"><span>Latest report</span><span>${m.date||'\u2014'}</span></div>
     ${cd}
@@ -5652,7 +5653,9 @@ function renderComparisonBars(effectiveTp, series) {
   }
   const chosen = (ctsCases[ctsCases.length-1] && ctsDeaths[ctsDeaths.length-1]) ? (ctsCases[ctsCases.length-1].date > ctsDeaths[ctsDeaths.length-1].date ? ctsCases[ctsCases.length-1] : ctsDeaths[ctsDeaths.length-1]) : (ctsCases[ctsCases.length-1] || ctsDeaths[ctsDeaths.length-1]);
   const targetCountry = geoCountry(targetLoc) || targetLoc;
-  const targetCoord = (GEO[targetCountry]||{}).lonlat || placeCoords.get((targetLoc||'').trim().toLowerCase()) || placeCoords.get((targetLoc||'').split(',')[0].trim().toLowerCase()) || null;
+  const targetCoord = isSubnationalBars
+    ? placeCoords.get((targetLoc || '').trim().toLowerCase()) || null
+    : (GEO[targetCountry] || {}).lonlat || placeCoords.get((targetLoc || '').trim().toLowerCase()) || null;
   let neighbours = [];
   if (isSubnationalBars) {
     // Intra-country subnational neighbours only
@@ -5662,7 +5665,7 @@ function renderComparisonBars(effectiveTp, series) {
     const poolLocs = [...new Set([...poolCases, ...poolDeaths])];
     // distance via placeCoords if available, else fallback to alphabetical
     neighbours = poolLocs.filter(l => l !== targetLoc).map(loc => {
-      const co = placeCoords.get((loc||'').trim().toLowerCase()) || placeCoords.get((loc||'').split(',')[0].trim().toLowerCase()) || null;
+      const co = placeCoords.get((loc || '').trim().toLowerCase()) || null;
       const dist = (co && targetCoord) ? haversineKm(targetCoord, co) : Infinity;
       return { loc, dist };
     }).sort((a,b) => a.dist - b.dist || a.loc.localeCompare(b.loc));
@@ -7122,7 +7125,8 @@ function renderBrief() {
   const riskBlock = `<div class="brief-doc-meta"><span class="bdm-label">Risk severity</span>` +
     `<span class="bdm-val" style="color:${sev};font-weight:600">${r.risk == null ? '—' : r.risk + ' / 9'}</span>` +
     (r.riskRationale ? `<span class="bdm-label">Rationale</span><span class="bdm-val">${esc(r.riskRationale)}</span>` : '') + `</div>`;
-  briefContentEl.innerHTML = headline + riskBlock + banner + developmentsBlockHtml(r) + eventTimelineHtml(r) + (r.crossover ? `<div style="background:color-mix(in srgb, var(--color-accent) 12%, transparent);border-radius:var(--radius-sm);padding:8px 10px;font-size:13px;margin:0 0 12px"><p style="margin:0"><strong>Zoonotic link reported:</strong></p>${briefMarkup(dedupeCrossover(r.crossoverDetail))}</div>` : '') + (r.html ? stripBriefDisclaimers(stripNan(r.html)) : '<p style="font-size:13px;line-height:1.6;color:var(--ink-3);margin:0">No narrative report available.</p>');
+  const coordinateNote = r.coordinateNote ? `<p class="ev-note">${esc(r.coordinateNote)}</p>` : '';
+  briefContentEl.innerHTML = headline + riskBlock + banner + coordinateNote + developmentsBlockHtml(r) + eventTimelineHtml(r) + (r.crossover ? `<div style="background:color-mix(in srgb, var(--color-accent) 12%, transparent);border-radius:var(--radius-sm);padding:8px 10px;font-size:13px;margin:0 0 12px"><p style="margin:0"><strong>Zoonotic link reported:</strong></p>${briefMarkup(dedupeCrossover(r.crossoverDetail))}</div>` : '') + (r.html ? stripBriefDisclaimers(stripNan(r.html)) : '<p style="font-size:13px;line-height:1.6;color:var(--ink-3);margin:0">No narrative report available.</p>');
   // A newly selected report opens at its top (the old scroll offset clipped its header under the panel edge).
   { const bb = briefContentEl.closest('.brief-body'); if (bb && renderBrief._shown !== selectedIdx) { bb.scrollTop = 0; renderBrief._shown = selectedIdx; } }
   const tg = document.getElementById('evToggle');
@@ -7665,11 +7669,51 @@ function focusEvent(idx) {
   activateEvent(idx);
 }
 
+function parseReportCoordinate(raw, precision) {
+  if (!raw || precision === 'ambiguous' || precision === 'unplaced') return null;
+  try {
+    const coord = JSON.parse(raw);
+    if (!Array.isArray(coord) || coord.length !== 2 || !coord.every(Number.isFinite)) return null;
+    const [lat, lon] = coord;
+    return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? [lon, lat] : null;
+  } catch {
+    return null;
+  }
+}
+
+function reportCoordinateNote(precision) {
+  if (precision.startsWith('manual:')) return 'Reviewed map point (' + precision.slice(7) + ')';
+  const notes = {
+    parent: 'Approximate map point for the enclosing area',
+    country: 'Country-level map point',
+    'approximate:country': 'Approximate country-level map point',
+    'approximate:directional': 'Approximate map point for the reported region',
+    interim: 'Provisional map point while location is being checked',
+    ambiguous: 'Sources describe different locations. No single map point is shown.',
+    unplaced: 'No map point available',
+  };
+  return Object.hasOwn(notes, precision) ? notes[precision] : '';
+}
+
+function indexReportCoordinates(list) {
+  placeCoords.clear();
+  const key = report => (report.place || '').trim().toLowerCase();
+  const ambiguous = new Set(list.filter(report => report.coordinatePrecision === 'ambiguous').map(key));
+  for (const report of list) {
+    const place = key(report);
+    const precision = report.coordinatePrecision;
+    if (place && report.lonlat && (!precision || precision === 'place') &&
+        !ambiguous.has(place) && !placeCoords.has(place)) {
+      placeCoords.set(place, report.lonlat);
+    }
+  }
+}
+
 function fetchReports() {
   return withTimeout(d3.csv(GSHEET_REPORTS_URL), 20000, 'event reports').then(rows => {
-  function parseCoord(raw){ if(!raw||raw==='None'||!/\[/.test(raw)) return null; const n=raw.match(/-?\d+\.?\d*/g); if(!n||n.length<2) return null; return [parseFloat(n[1]), parseFloat(n[0])]; }
   const _mappedReports = rows.map(r => {
     const loc = (r['Outbreak Location'] || r['Outbreak Country'] || '').trim();
+    const precision = String(r['Coordinate Precision'] || '').trim().toLowerCase();
     const devs = parseDevelopments(r['Situational Developments']);
     const devHtml = cleanText(r['Developments Formatted']) ? String(r['Developments Formatted']).trim() : '';
     const _gc = geoCountry(loc) || geoCountry((r['Outbreak Country']||'').replace('United States of America','United States'));
@@ -7697,7 +7741,9 @@ function fetchReports() {
       generated: toISODate(r['Current Date'] || r['Latest Report']),
       species: cleanText(r['Species Affected']),
       locationAliases: r['Location Aliases'] || r['location_aliases'] || '[]',
-      lonlat: parseCoord(r['Coordinate']),
+      lonlat: parseReportCoordinate(r['Coordinate'], precision),
+      coordinatePrecision: precision,
+      coordinateNote: reportCoordinateNote(precision),
       html: r['Status Report'] || '',
       crossover: cleanText(r['Crossover Events']).length > 0,
       crossoverDetail: r['Crossover Events'] || '',
@@ -7730,7 +7776,7 @@ function fetchReports() {
     .sort((a,b) => b.risk - a.risk || changeRank(b) - changeRank(a) || (b.date>a.date?1:-1));
   if (!reports.length) throw new Error('empty reports');
   // Place-level coordinates power geographic-proximity ranking in the comparison bar view.
-  reports.forEach(r => { if (!r.lonlat || !r.place) return; const k = r.place.trim().toLowerCase(); if (k && !placeCoords.has(k)) placeCoords.set(k, r.lonlat); });
+  indexReportCoordinates(reports);
 
   // Map markers = reported events that carry a coordinate, sized/coloured by risk score.
   const seen = new Map();
@@ -7741,6 +7787,7 @@ function fetchReports() {
     return { id:'ev'+i, reportIdx:i, title:r.title, risk:r.risk, country:r.geoCountry, region:geo.region||REGION_BY_COUNTRY[r.geoCountry]||'',
       pathogen:r.pathogen, disease:r.disease, place:r.place, date:r.date, articles:(r.urls||[]).length, lonlat:r.lonlat.slice(),
       scope: isNational(r.place) ? 'national' : 'subnational',
+      coordinateNote: r.coordinateNote,
       cases: activeReportFigure(r, 'confirmed_cases')?.value ?? null, deaths: activeReportFigure(r, 'confirmed_deaths')?.value ?? null };
   }).filter(Boolean);
   eventMarkers.forEach(m => {
