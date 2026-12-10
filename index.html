@@ -2,8 +2,113 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+/* Centralized tracker registry & early URL-param bootstrap (runs before first paint) */
+window.OSINT_TRACKERS = {
+  public: {
+    id: 'public',
+    shortMark: ['OSINT', 'VHF'],
+    title: 'OSINT-VHF — Viral Hemorrhagic Fever & Selected Pathogens Surveillance',
+    heading: 'Viral Hemorrhagic Fever & Selected Pathogens Surveillance',
+    subtitle: 'Open-source outbreak surveillance',
+    defaultTheme: 'public-default',
+    isCommercial: false,
+    licenseMode: 'cc-by-nc-4.0',
+    sheetEditUrl: 'https://docs.google.com/spreadsheets/d/1dWcBrV_qZGPkrfDXW2CKtgM_0UHouuuVf-e8BE9jeQ8',
+    feeds: {
+      figures: 'https://docs.google.com/spreadsheets/d/1dWcBrV_qZGPkrfDXW2CKtgM_0UHouuuVf-e8BE9jeQ8/export?format=csv&gid=881754490',
+      reports: 'https://docs.google.com/spreadsheets/d/1dWcBrV_qZGPkrfDXW2CKtgM_0UHouuuVf-e8BE9jeQ8/export?format=csv&gid=649975965',
+      raw: 'https://docs.google.com/spreadsheets/d/1dWcBrV_qZGPkrfDXW2CKtgM_0UHouuuVf-e8BE9jeQ8/export?format=csv&gid=361501048',
+      censor: 'https://docs.google.com/spreadsheets/d/1dWcBrV_qZGPkrfDXW2CKtgM_0UHouuuVf-e8BE9jeQ8/export?format=csv&gid=1260102873',
+      developments: 'https://docs.google.com/spreadsheets/d/1dWcBrV_qZGPkrfDXW2CKtgM_0UHouuuVf-e8BE9jeQ8/gviz/tq?tqx=out:csv&sheet=Situational%20Developments',
+      forecast: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSV-zmb_y0Y1s_xOoiaUxhgsew4Cf5Vuo6EXOTbGjEk-X0D9DuM_26ZQRnUCfHPBuqWwVghogKsuR1k/pub?output=csv&gid=775674117'
+    }
+  },
+  institutional: {
+    id: 'institutional',
+    shortMark: ['OSINT', 'INST'],
+    title: 'UK & EU Institutional Outbreak Tracker — Patternborn Science',
+    heading: 'UK & EU Institutional Outbreak Tracker',
+    subtitle: 'Common infections affecting care and education',
+    defaultTheme: 'clinical',
+    isCommercial: true,
+    licenseMode: 'proprietary',
+    sheetEditUrl: 'https://docs.google.com/spreadsheets/d/1tIJcelZx5sB-3sUD22DWZUldPeMNX0xMWQv6Bb2VrFk',
+    feeds: {
+      figures: 'https://docs.google.com/spreadsheets/d/1tIJcelZx5sB-3sUD22DWZUldPeMNX0xMWQv6Bb2VrFk/gviz/tq?tqx=out:csv&sheet=Outcome%20Measurements',
+      reports: 'https://docs.google.com/spreadsheets/d/1tIJcelZx5sB-3sUD22DWZUldPeMNX0xMWQv6Bb2VrFk/gviz/tq?tqx=out:csv&sheet=Merged%20Zoonotic%20Data',
+      raw: 'https://docs.google.com/spreadsheets/d/1tIJcelZx5sB-3sUD22DWZUldPeMNX0xMWQv6Bb2VrFk/gviz/tq?tqx=out:csv&sheet=Merged%20Raw%20Report',
+      censor: 'https://docs.google.com/spreadsheets/d/1tIJcelZx5sB-3sUD22DWZUldPeMNX0xMWQv6Bb2VrFk/gviz/tq?tqx=out:csv&sheet=Censored',
+      developments: 'https://docs.google.com/spreadsheets/d/1tIJcelZx5sB-3sUD22DWZUldPeMNX0xMWQv6Bb2VrFk/gviz/tq?tqx=out:csv&sheet=Situational%20Developments',
+      forecast: 'https://docs.google.com/spreadsheets/d/1tIJcelZx5sB-3sUD22DWZUldPeMNX0xMWQv6Bb2VrFk/gviz/tq?tqx=out:csv&sheet=Outcome%20Forecasts',
+      experimentMeta: 'https://docs.google.com/spreadsheets/d/1tIJcelZx5sB-3sUD22DWZUldPeMNX0xMWQv6Bb2VrFk/gviz/tq?tqx=out:csv&sheet=Experiment%20Metadata',
+      pathogenCatalog: 'https://docs.google.com/spreadsheets/d/1tIJcelZx5sB-3sUD22DWZUldPeMNX0xMWQv6Bb2VrFk/gviz/tq?tqx=out:csv&sheet=Pathogen%20Catalog'
+    }
+  },
+  crop: {
+    id: 'crop',
+    shortMark: ['OSINT', 'CROP'],
+    title: 'Crop & Plant Pathogen Surveillance — Patternborn Science',
+    heading: 'Crop & Plant Pathogen Surveillance',
+    subtitle: 'Agricultural & phytosanitary outbreak intelligence',
+    defaultTheme: 'warm-graphite',
+    isCommercial: true,
+    licenseMode: 'proprietary',
+    sheetEditUrl: null,
+    feeds: null
+  },
+  livestock: {
+    id: 'livestock',
+    shortMark: ['OSINT', 'VET'],
+    title: 'Livestock & Veterinary Pathogen Surveillance — Patternborn Science',
+    heading: 'Livestock & Veterinary Pathogen Surveillance',
+    subtitle: 'Transboundary animal & zoonotic disease surveillance',
+    defaultTheme: 'executive-indigo',
+    isCommercial: true,
+    licenseMode: 'proprietary',
+    sheetEditUrl: null,
+    feeds: null
+  }
+};
+
+(function () {
+  var params = new URLSearchParams(window.location.search);
+  var rawId = (params.get('tracker') || 'public').trim().toLowerCase();
+  var cfg = Object.hasOwn(window.OSINT_TRACKERS, rawId) ? window.OSINT_TRACKERS[rawId] : window.OSINT_TRACKERS.public;
+  window.ACTIVE_TRACKER = cfg;
+  window.ACTIVE_TRACKER_ID = cfg.id;
+
+  if (cfg.id !== 'public') {
+    var meta = document.createElement('meta');
+    meta.name = 'robots';
+    meta.content = 'noindex, nofollow';
+    document.head.appendChild(meta);
+  }
+
+  var savedTheme = null;
+  try { savedTheme = localStorage.getItem('osint_cache_' + cfg.id + '_theme'); } catch (e) {}
+  document.documentElement.setAttribute('data-theme', savedTheme || cfg.defaultTheme);
+  document.title = cfg.title;
+
+  if (cfg.id !== 'public' && history.replaceState) {
+    var origReplace = history.replaceState.bind(history);
+    history.replaceState = function (state, title, url) {
+      if (typeof url === 'string' && url) {
+        try {
+          var u = new URL(url, window.location.href);
+          if (!u.searchParams.has('tracker')) u.searchParams.set('tracker', cfg.id);
+          url = u.pathname + u.search + u.hash;
+        } catch (e) {}
+      }
+      return origReplace(state, title, url);
+    };
+  }
+})();
+</script>
 <title>OSINT-VHF — Viral Hemorrhagic Fever & Selected Pathogens Surveillance</title>
+<link rel="icon" type="image/svg+xml" href="assets/patternborn-logo.svg">
 <link rel="stylesheet" href="_ds/nocturne-c236f95b-6f2d-4f5b-9bdc-974f09e4a112/styles.css">
 <!-- Fonts and libraries are self-hosted (vendor/, licences alongside) so visitors' browsers don't contact Google Fonts or CDNs. -->
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
@@ -12,16 +117,6 @@
 <link rel="stylesheet" href="vendor/maplibre-gl/maplibre-gl.css">
 <script src="vendor/maplibre-gl/maplibre-gl.js"></script>
 <script src="starfield-layer.js"></script>
-<!-- GoatCounter: cookieless, no personal data stored, so no consent prompt is needed. -->
-<script data-goatcounter="https://schlittdatasci.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
-<script>
-  // One-time cleanup from the old Google Analytics setup.
-  try {
-    var host = location.hostname, doms = ['', host, '.' + host];
-    document.cookie.split(';').forEach(function (c) { var n = c.split('=')[0].trim(); if (/^_ga/.test(n)) doms.forEach(function (d) { document.cookie = n + '=; Max-Age=0; path=/' + (d ? '; domain=' + d : ''); }); });
-    localStorage.removeItem('vhf.analytics'); localStorage.removeItem('vhf.analytics.at');
-  } catch (e) {}
-</script>
 <style>
   :root {
     /* Direction 1c — Humanist: Bricolage Grotesque display over Hanken Grotesk text, Spline Sans Mono
@@ -40,6 +135,160 @@
     --panel-h: 620px;
     --row2-h: 720px;
   }
+  /* Smooth gradient theme transitions (580ms crossfade + radial sweep) */
+  body, .card, .nav, .dialog, .brief-modal, .tooltip, .dd-btn, .dd-list, .seg, .tag, .btn, .input, .lead-strip {
+    transition: background-color 0.45s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.45s cubic-bezier(0.22, 1, 0.36, 1), color 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  html.theme-transitioning,
+  html.theme-transitioning *,
+  html.theme-transitioning *::before,
+  html.theme-transitioning *::after {
+    transition: background-color 580ms cubic-bezier(0.22, 1, 0.36, 1),
+                color 580ms cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 580ms cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 580ms cubic-bezier(0.22, 1, 0.36, 1),
+                fill 580ms cubic-bezier(0.22, 1, 0.36, 1),
+                stroke 580ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+  }
+  .theme-gradient-sweep {
+    position: fixed; inset: 0; z-index: 9999; pointer-events: none;
+    opacity: 0.55;
+    animation: themeGradientSweep 580ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  @keyframes themeGradientSweep {
+    0%   { opacity: 0.52; transform: scale(1.02); }
+    45%  { opacity: 0.28; transform: scale(1.00); }
+    100% { opacity: 0;    transform: scale(1.00); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html.theme-transitioning, html.theme-transitioning *, html.theme-transitioning *::before, html.theme-transitioning *::after { transition: none !important; }
+    .theme-gradient-sweep { display: none !important; }
+  }
+  .host-compact {
+    display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+  }
+  .host-compact-badge {
+    display: inline-flex; align-items: center; gap: 3px;
+    font-size: 12px; font-weight: 500; color: var(--ink-2);
+    background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-accent) 26%, transparent);
+    border-radius: 999px; padding: 1px 7px; line-height: 1.35; vertical-align: middle;
+  }
+
+  /* 1. Clinical (Light — default for ?tracker=institutional) */
+  html[data-theme="clinical"] {
+    color-scheme: light;
+    --color-bg: #f3f6fa;
+    --color-surface: #ffffff;
+    --color-text: #142234;
+    --color-accent: #0f6cbd;
+    --color-accent-2: #0d7490;
+    --color-divider: color-mix(in srgb, #142234 14%, transparent);
+    --color-neutral-100: #0f172a;
+    --color-neutral-200: #1e293b;
+    --color-neutral-300: #334155;
+    --color-neutral-400: #475569;
+    --color-neutral-500: #64748b;
+    --color-neutral-600: #94a3b8;
+    --color-neutral-700: #cbd5e1;
+    --color-neutral-800: #e2e8f0;
+    --color-neutral-900: #ffffff;
+    --color-accent-100: #082f49;
+    --color-accent-200: #0c4a6e;
+    --color-accent-300: #0369a1;
+    --color-accent-400: #0284c7;
+    --color-accent-500: #0f6cbd;
+    --color-accent-600: #2563eb;
+    --color-accent-700: #bae6fd;
+    --color-accent-800: #e0f2fe;
+    --color-accent-900: #f0f9ff;
+    --sev-lo: #64748b; --sev-mid: #b45309; --sev-hi: #b91c1c;
+    --warn: #b45309; --warn-ink: #92400e; --danger-ink: #b91c1c;
+    --shadow-sm: 0 1px 2px rgba(15,23,42,0.06), 0 0 0 1px #dce3ec;
+    --shadow-md: 0 4px 14px rgba(15,23,42,0.08), 0 0 0 1px #cbd5e1;
+    --shadow-lg: 0 14px 34px rgba(15,23,42,0.14), 0 0 0 1px #94a3b8;
+  }
+
+  /* 2. Warm Graphite (Dark — preserved for future ?tracker=crop) */
+  html[data-theme="warm-graphite"] {
+    color-scheme: dark;
+    --color-bg: #171917;
+    --color-surface: #222622;
+    --color-text: #eceee9;
+    --color-accent: #6fa37a;
+    --color-accent-2: #8eb897;
+    --color-neutral-800: #353b35;
+    --color-neutral-900: #232723;
+    --color-accent-200: #cde4d2;
+    --color-accent-300: #a8cfb0;
+    --color-accent-500: #6fa37a;
+    --color-accent-700: #456b4e;
+    --color-accent-900: #233327;
+  }
+
+  /* 3. Executive Indigo (Dark — default for future ?tracker=livestock) */
+  html[data-theme="executive-indigo"] {
+    color-scheme: dark;
+    --color-bg: #121624;
+    --color-surface: #1c2236;
+    --color-text: #eaeef7;
+    --color-accent: #6b8afd;
+    --color-accent-2: #8fa6ff;
+    --color-neutral-800: #2e3754;
+    --color-neutral-900: #1b2136;
+    --color-accent-200: #ced9ff;
+    --color-accent-300: #a6b9ff;
+    --color-accent-500: #6b8afd;
+    --color-accent-700: #3f58b5;
+    --color-accent-900: #202c59;
+  }
+
+  /* 4. Editorial Briefing (Light — warm stone briefing palette) */
+  html[data-theme="editorial-briefing"] {
+    color-scheme: light;
+    --color-bg: #f6f4ef;
+    --color-surface: #ffffff;
+    --color-text: #1f2421;
+    --color-accent: #2c5e4f;
+    --color-accent-2: #3b7a67;
+    --color-divider: color-mix(in srgb, #1f2421 14%, transparent);
+    --color-neutral-100: #181c1a;
+    --color-neutral-200: #2b332f;
+    --color-neutral-300: #414d47;
+    --color-neutral-400: #596660;
+    --color-neutral-500: #73807a;
+    --color-neutral-600: #9ca6a1;
+    --color-neutral-700: #cfd6d2;
+    --color-neutral-800: #e5e8e4;
+    --color-neutral-900: #ffffff;
+    --color-accent-100: #122b23;
+    --color-accent-200: #1b4337;
+    --color-accent-300: #2c5e4f;
+    --color-accent-400: #3b7a67;
+    --color-accent-500: #2c5e4f;
+    --color-accent-700: #c5dfd6;
+    --color-accent-800: #e1efe9;
+    --color-accent-900: #f0f7f4;
+    --sev-lo: #68736e; --sev-mid: #b06518; --sev-hi: #a82424;
+    --warn: #b06518; --warn-ink: #8a4b0c; --danger-ink: #a82424;
+    --shadow-sm: 0 1px 2px rgba(31,36,33,0.06), 0 0 0 1px #dcd9d0;
+    --shadow-md: 0 4px 14px rgba(31,36,33,0.08), 0 0 0 1px #c8c4b8;
+    --shadow-lg: 0 14px 34px rgba(31,36,33,0.14), 0 0 0 1px #9ca6a1;
+  }
+
+  html[data-theme="clinical"] .brand-logo text:first-of-type tspan,
+  html[data-theme="editorial-briefing"] .brand-logo text:first-of-type tspan { fill: color-mix(in srgb, var(--color-text) 14%, transparent); }
+  html[data-theme="clinical"] .brand-logo text.base tspan:last-child,
+  html[data-theme="editorial-briefing"] .brand-logo text.base tspan:last-child { fill: var(--color-accent); }
+  /* Unobtrusive theme switcher popover in .nav */
+  .theme-picker { position: relative; display: inline-flex; align-items: center; }
+  .theme-btn { gap: 6px; padding: 0 10px; height: 32px; font-size: 13px; }
+  .theme-swatch { width: 9px; height: 9px; border-radius: 50%; background: var(--color-accent); border: 1px solid color-mix(in srgb, var(--color-text) 35%, transparent); flex: none; }
+  .theme-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 80; min-width: 225px; padding: 6px; margin: 0; list-style: none; background: var(--color-neutral-900); border: 1px solid var(--color-divider); border-radius: var(--radius-md); box-shadow: var(--shadow-md); }
+  .theme-menu[hidden] { display: none; }
+  .theme-opt { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 6px 9px; border: 1px solid transparent; border-radius: var(--radius-sm); background: none; color: var(--ink-2); font: inherit; font-size: 13px; cursor: pointer; text-align: left; }
+  .theme-opt:hover { background: color-mix(in srgb, var(--color-text) 7%, transparent); color: var(--color-text); }
+  .theme-opt[aria-selected="true"] { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); color: var(--color-text); font-weight: 600; }
   .stat-num, .forecast-box .fc-num, .table td, .tooltip .t-row, .cell-range,
   .stat-grid .stat-num { font-variant-numeric: tabular-nums; }
   .event-item:focus-visible, #reportRows tr:focus-visible,
@@ -176,9 +425,13 @@
   .page-title { font-family: var(--font-heading); font-weight: var(--font-heading-weight); font-size: 24px; margin: 0; letter-spacing: -0.01em; }
   .page-sub { font-size: 15px; color: var(--ink-3); margin: 4px 0 0; }
   /* Vector wordmark — two-tone italic heavy type, offset shadow, background-bar scan-slices per OSINfluenza */
-  .brand-logo { display: block; height: 40.8px; width: auto; margin-right: auto; margin-top: 2px; }
-  .nav { padding: 4px var(--space-4); }
+  .nav-brand-lockup { display: inline-flex; align-items: center; gap: 11px; margin-right: auto; min-width: 0; }
+  .nav-pb-mark { width: 40px; height: 40px; flex: none; display: block; }
+  .brand-logo { display: block; height: 29px; width: auto; margin-right: 0; margin-top: 0; flex: none; }
+  .nav { padding: 6px var(--space-4); }
   .brand-logo .t { font-family: var(--font-heading); font-weight: 800; font-style: italic; font-size: 30px; letter-spacing: .5px; }
+  #globeStatus { font-size: 13px; line-height: 1.35; padding: 4px 10px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--color-neutral-900) 88%, transparent); color: var(--color-text); border: 1px solid var(--color-divider); box-shadow: var(--shadow-sm); }
+  #globeStatus:empty { display: none; }
   .toolbar { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; padding: var(--space-3) 0 var(--space-4); margin-bottom: var(--space-4); border-bottom: 1px solid var(--color-divider); }
   .toolbar .spacer { flex: 1; }
   .toolbar > .btn { margin-left: auto; }
@@ -457,6 +710,15 @@
   .map-hint { position: absolute; left: 10px; bottom: 10px; font-size: 13px; color: var(--ink-label); background: color-mix(in srgb, var(--color-neutral-900) 78%, transparent); border: 1px solid var(--color-divider); border-radius: var(--radius-sm); padding: 4px 8px; z-index: 4; pointer-events: none; }
   .tooltip .t-sub { font-size: 13px; color: var(--ink-3); margin: 0 0 6px; }
   #globeMap { border-radius: var(--radius-md); background: radial-gradient(120% 120% at 50% 42%, #10122a 0%, #0a0b18 46%, #06060d 100%); }
+  html[data-theme="clinical"] #globeMap { background: radial-gradient(115% 115% at 50% 38%, #f8fbff 0%, #e4eef9 56%, #cddceb 100%); }
+  html[data-theme="editorial-briefing"] #globeMap { background: radial-gradient(115% 115% at 50% 38%, #faf8f4 0%, #ede8df 56%, #d9d2c5 100%); }
+  html[data-theme="clinical"] #mapSvg .sphere-outline, html[data-theme="editorial-briefing"] #mapSvg .sphere-outline { fill: color-mix(in srgb, var(--color-accent-800) 42%, var(--color-bg)); stroke: var(--color-neutral-600); stroke-width: 1px; }
+  html[data-theme="clinical"] #mapSvg .graticule, html[data-theme="editorial-briefing"] #mapSvg .graticule { stroke: color-mix(in srgb, var(--color-text) 11%, transparent); }
+  html[data-theme="clinical"] #mapSvg .country, html[data-theme="editorial-briefing"] #mapSvg .country { stroke: var(--color-neutral-600); stroke-width: 0.6px; }
+  html[data-theme="clinical"] .lead-strip, html[data-theme="editorial-briefing"] .lead-strip {
+    background: linear-gradient(105deg, color-mix(in srgb, var(--color-accent-800) 76%, var(--color-surface)), color-mix(in srgb, var(--color-surface) 92%, var(--color-bg)));
+    border-color: color-mix(in srgb, var(--color-accent) 28%, var(--color-divider));
+  }
   #globeMap canvas { outline: none; background: transparent; }
   #timelineSvg { display:block; width:100%; height:100%; }
   #timelineSvg text { font-family: var(--font-body); }
@@ -496,7 +758,7 @@
   .dialog-backdrop > .dialog { margin:auto !important; max-height:94vh; }
   #globeMap .maplibregl-ctrl-group { background: var(--color-neutral-900); border: 1px solid var(--color-divider); }
   #globeMap .maplibregl-ctrl-group button + button { border-top: 1px solid var(--color-divider); }
-  #globeMap .maplibregl-ctrl-group button span { filter: invert(1); }
+  html:not([data-theme="clinical"]):not([data-theme="editorial-briefing"]) #globeMap .maplibregl-ctrl-group button span { filter: invert(1); }
   #globeMap .maplibregl-ctrl-attrib { background: color-mix(in srgb, var(--color-neutral-900) 82%, transparent); }
   #globeMap .maplibregl-ctrl-attrib a { color: var(--ink-4); }
   .tooltip .t-cols { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; text-align: right; color: var(--ink-label); margin-bottom: 2px; }
@@ -529,7 +791,7 @@
   /* Live-data states: skeleton shimmer before first load, sample-data banner on failure. */
   /* Live-data states: skeleton shimmer before first load. */
   @keyframes skshine { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
-  body.preload .stat-num { color: transparent; border-radius: var(--radius-sm); background: linear-gradient(90deg, rgba(255,255,255,.05), rgba(255,255,255,.16), rgba(255,255,255,.05)); background-size: 200% 100%; animation: skshine 1.2s infinite linear; }
+  body.preload .stat-num { color: transparent; border-radius: var(--radius-sm); background: linear-gradient(90deg, color-mix(in srgb, var(--color-text) 6%, transparent), color-mix(in srgb, var(--color-text) 16%, transparent), color-mix(in srgb, var(--color-text) 6%, transparent)); background-size: 200% 100%; animation: skshine 1.2s infinite linear; }
   body.preload #trendSvg, body.preload #sourceSvg, body.preload .map-wrap svg, body.preload .map-wrap #globeMap { opacity: .12; filter: grayscale(1); }
   body.preload .map-wrap::after { content: 'Loading live data…'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--color-neutral-400); z-index: 3; }
   @media (prefers-reduced-motion: reduce) { body.preload .stat-num { animation: none; } }
@@ -706,63 +968,92 @@
 </style>
 <!-- Mobile layer (additive; inert on mouse desktops) — see MOBILE.md -->
 <!-- ?v= forces phones to fetch the new files after a deploy; bump it whenever mobile/ changes -->
-<link rel="stylesheet" href="mobile/mobile.css?v=20261013b">
+<link rel="stylesheet" href="mobile/mobile.css?v=20261210a">
 <script src="mobile/mobile.js?v=20261013b"></script>
 </head>
 <body class="preload">
-<!-- Terms gate: must be accepted before the dashboard is usable. Bump TERMS_VERSION when the text changes so everyone re-accepts. -->
+<!-- Terms gate: namespaced per tracker; retracts CC text automatically on commercial trackers. -->
 <div class="dialog-backdrop" id="termsBackdrop" style="display:flex;z-index:10000;background:color-mix(in srgb, var(--color-bg) 88%, transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)">
-  <div class="dialog" id="termsDialog" role="dialog" aria-modal="true" aria-labelledby="termsTitle" aria-describedby="termsBody" style="max-width:520px;width:100%;display:flex;flex-direction:column;max-height:92dvh;box-sizing:border-box">
-        <p class="dialog-title" id="termsTitle" style="margin:0 0 var(--space-3)">Before you use OSINT-VHF</p>
+  <div class="dialog" id="termsDialog" role="dialog" aria-modal="true" aria-labelledby="termsTitle" aria-describedby="termsBody" style="max-width:540px;width:100%;display:flex;flex-direction:column;max-height:92dvh;box-sizing:border-box">
+    <p class="dialog-title" id="termsTitle" style="margin:0 0 var(--space-3)">Before you use OSINT-VHF</p>
     <div class="dialog-body" id="termsBody" tabindex="0" style="outline-offset:2px;overflow-y:auto;min-height:0;flex:1 1 auto;font-size:15px;line-height:1.5;display:flex;flex-direction:column;gap:10px;text-wrap:pretty">
-      <p style="margin:0">OSINT-VHF is a free, non-commercial public service that tracks open-source reporting on viral hemorrhagic fevers, select agents, and other priority pathogens.</p>
-      <p style="margin:0">Reports, figures, and risk scores are generated by AI and may contain errors or hallucinations. Verify anything important against the linked sources. This is not an official source, is not endorsed by any government, and is not medical, travel, or legal advice. It is provided as is, without warranty, and to the extent permitted by law the author accepts no liability for its use; this does not limit rights that cannot be excluded by law.</p>
-      <p style="margin:0">Figures are derived from public reporting on outbreak events, not identifiable individuals. Source articles remain the copyright of their publishers and are linked, not republished. Data and content are <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Individuals interested in collaborating are welcome to <button type="button" class="vhf-mail" style="all:unset;cursor:pointer;color:var(--color-accent-300);text-decoration:underline">get in touch</button>.</p>
+      <p id="termsLeadPara" style="margin:0">OSINT-VHF is a free public-service outbreak surveillance platform operated by <strong>Patternborn Science Limited</strong> (Company No. 17596351, registered in England &amp; Wales), tracking open-source reporting on viral hemorrhagic fevers, select agents, and other priority pathogens.</p>
+      <p style="margin:0">Reports, figures, and risk scores are generated by AI and may contain errors or hallucinations. Verify anything important against the linked sources. This is not an official source, is not endorsed by any government, and is not medical, travel, or legal advice. It is provided as is, without warranty, and to the extent permitted by law Patternborn Science Limited accepts no liability for its use; this does not limit rights that cannot be excluded by law.</p>
+      <p id="termsLicensePara" style="margin:0">Figures are derived from public reporting on outbreak events, not identifiable individuals. Source articles remain the copyright of their publishers and are linked, not republished. The dashboard frontend code is licensed under <a href="https://polyformproject.org/licenses/noncommercial/1.0.0" target="_blank" rel="noopener">PolyForm Noncommercial 1.0.0</a>, and the rolling 14-day public-edition dataset is licensed under <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a> (excluding the OSINT-VHF and Patternborn Science Limited names, logos, branding, and commercial tracker configurations). Organisations interested in institutional access or licensing are welcome to <button type="button" class="vhf-mail" style="all:unset;cursor:pointer;color:var(--color-accent-300);text-decoration:underline">get in touch</button>.</p>
       <details id="privacyNotice" style="font-size:13px;line-height:1.5;color:var(--ink-3)">
         <summary style="cursor:pointer;color:var(--color-accent-300);min-height:32px;display:flex;align-items:center">Privacy notice</summary>
         <div style="display:flex;flex-direction:column;gap:8px;padding-top:4px">
-          <p style="margin:0">OSINT-VHF is run by James Schlitt (<button type="button" class="vhf-mail" style="all:unset;cursor:pointer;color:var(--color-accent-300);text-decoration:underline">email</button>). There are no accounts, cookies, advertising or tracking.</p>
-          <p style="margin:0">To show the page, your browser requests files from GitHub Pages (hosting), CARTO and Esri (map tiles), Google Sheets (a data list) and GoatCounter (visit counts). Like any website request, each receives your IP address and browser details. GoatCounter counts page views without cookies or stored IP addresses.</p>
-          <p style="margin:0">Your acceptance of these terms is saved in your browser only. Questions or requests about your data: email as above.</p>
+          <p style="margin:0">GitHub Pages hosts this public demo and logs visitors’ IP addresses for security. After you acknowledge the terms, your browser requests public outbreak data from Google Sheets and refreshes it periodically while you use the dashboard. The default maps use files hosted with the site.</p>
+          <p style="margin:0">The optional Esri satellite view sends your IP address and map tile requests to Esri when you select it. We use browser storage for your acknowledgement and display settings. The demo does not include visitor analytics or advertising.</p>
+          <p style="margin:0"><a href="privacy.html" target="_blank" rel="noopener">Read the privacy notice</a>.</p>
         </div>
       </details>
     </div>
     <div class="dialog-actions" style="margin-top:var(--space-3);display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap">
-      
       <button type="button" class="btn btn-secondary" id="termsAccept" style="min-height:44px;padding-inline:18px">I understand</button>
     </div>
   </div>
 </div>
 <script>
 (function () {
-  var KEY = 'vhf.terms.accepted', TERMS_VERSION = '2026-10-02';
+  var cfg = window.ACTIVE_TRACKER || { id: 'public', heading: 'OSINT-VHF', isCommercial: false };
+  var KEY = 'vhf.terms.accepted.' + cfg.id, TERMS_VERSION = '2026-12-10';
   var bd = document.getElementById('termsBackdrop'), btn = document.getElementById('termsAccept'), accepted = false;
+  if (cfg.isCommercial) {
+    document.getElementById('termsTitle').textContent = 'Before you use ' + cfg.heading;
+    document.getElementById('termsLeadPara').innerHTML = '<strong>' + cfg.heading + '</strong> is part of a public outbreak reporting demo operated by <strong>Patternborn Science Limited</strong> (Company No. 17596351, registered in England &amp; Wales).';
+    document.getElementById('termsLicensePara').innerHTML = 'Figures are derived from public reporting on outbreak events, not identifiable individuals. Source articles remain the copyright of their publishers and are linked, not republished. <strong>&copy; 2026 Patternborn Science Limited. All rights reserved.</strong> Proprietary feed &mdash; no redistribution, automated scraping, or resale without written licence.';
+  }
   try { accepted = localStorage.getItem(KEY) === TERMS_VERSION; } catch (e) {}
-  var mode = 'gate';
-  function setInert(on) { [].forEach.call(document.body.children, function (n) { if (n !== bd && n.tagName !== 'SCRIPT') { if (on) n.setAttribute('inert', ''); else n.removeAttribute('inert'); } }); }
+  window.dashboardTermsAcknowledged = accepted;
+  var mode = 'gate', opener, inerted = [], previousOverflow;
   function open(asGate) {
+    opener = document.activeElement;
     mode = asGate ? 'gate' : 'review';
     btn.textContent = asGate ? 'I understand' : 'Close';
-    bd.style.display = 'flex'; document.documentElement.style.overflow = 'hidden';
-    setInert(true); setTimeout(function () { btn.focus(); }, 0);
+    bd.style.display = 'flex';
+    previousOverflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    inerted = Array.from(document.body.children).filter(function (n) {
+      return n !== bd && n.tagName !== 'SCRIPT' && !n.inert;
+    });
+    inerted.forEach(function (n) { n.inert = true; });
+    btn.focus();
   }
-  function close() { bd.style.display = 'none'; document.documentElement.style.overflow = ''; setInert(false); }
+  function close() {
+    bd.style.display = 'none';
+    document.documentElement.style.overflow = previousOverflow;
+    inerted.forEach(function (n) { n.inert = false; });
+    inerted = [];
+    var target = opener && opener !== document.body ? opener : document.querySelector('.nav-brand-lockup a');
+    if (target) target.focus();
+  }
   btn.addEventListener('click', function () {
-    if (mode === 'gate') try { localStorage.setItem(KEY, TERMS_VERSION); } catch (e) {}
-    close();
+    if (mode === 'gate') {
+      try { localStorage.setItem(KEY, TERMS_VERSION); } catch (e) {}
+      window.dashboardTermsAcknowledged = true;
+      close();
+      document.dispatchEvent(new Event('dashboard-terms-acknowledged'));
+    } else {
+      close();
+    }
   });
-  // Contact address assembled on click only, so it never sits in the page source for scrapers.
   document.addEventListener('click', function (e) {
     if (!e.target.closest || !e.target.closest('.vhf-mail')) return;
     e.preventDefault();
-    location.href = 'mai' + 'lto:' + ['schlittdatasci', 'gmail.com'].join('@') + '?subject=' + encodeURIComponent('OSINT-VHF enquiry');
+    location.href = 'mai' + 'lto:' + ['schlittdatasci', 'gmail.com'].join('@') + '?subject=' + encodeURIComponent(cfg.heading + ' enquiry');
   });
   bd.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') { e.stopPropagation(); if (mode === 'review') close(); }
     if (e.key === 'Tab') {
-      var f = [document.getElementById('termsBody')].concat([].slice.call(bd.querySelectorAll('a[href], summary, button:not([hidden])')));
+      var f = Array.from(bd.querySelectorAll('#termsBody, a[href], summary, button')).filter(function (el) {
+        var closed = el.closest('details:not([open])');
+        return (!closed || el === closed.querySelector('summary')) && !el.disabled &&
+          el.getClientRects().length && getComputedStyle(el).visibility === 'visible';
+      });
       var i = f.indexOf(document.activeElement); e.preventDefault();
-      f[(i + (e.shiftKey ? f.length - 1 : 1)) % f.length].focus();
+      var next = i === -1 ? (e.shiftKey ? f.length - 1 : 0) : (i + (e.shiftKey ? f.length - 1 : 1)) % f.length;
+      f[next].focus();
     }
   }, true);
   bd.addEventListener('click', function (e) { if (e.target === bd && mode === 'review') close(); });
@@ -774,7 +1065,43 @@
 </script>
 
 <nav class="nav">
-  <svg class="brand-logo" viewBox="0 0 210 38" role="img" aria-label="OSINT-VHF">
+  <div class="nav-brand-lockup">
+    <a href="#" onclick="window.openTerms && openTerms(); return false;" title="Patternborn Science Limited (Company No. 17596351) — About &amp; Terms" style="display:inline-flex;align-items:center;flex:none;border-radius:50%"><svg class="pb-mark nav-pb-mark" viewBox="0 0 800 800" role="img" aria-label="Patternborn Science Limited">
+  <circle cx="400" cy="400" r="372" fill="#2c1c40"/>
+  <path d="M 28 400 A 372 372 0 0 1 772 400 Z" fill="#7c58a4"/>
+  <g fill="none" stroke="#f0e4b4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 400 396 L 400 124" stroke-width="18"/>
+    <path d="M 400 124 L 382 84 M 382 84 L 372 68 M 382 84 L 392 72 M 400 124 L 418 84 M 418 84 L 408 72 M 418 84 L 428 68" stroke-width="11"/>
+    <path d="M 366 396 C 358 310, 336 215, 320 116" stroke-width="17"/>
+    <path d="M 320 116 L 304 82 M 304 82 L 295 68 M 304 82 L 314 70 M 320 116 L 336 82 M 336 82 L 327 70 M 336 82 L 345 68" stroke-width="10.5"/>
+    <path d="M 434 396 C 442 310, 464 215, 480 116" stroke-width="17"/>
+    <path d="M 480 116 L 464 82 M 464 82 L 455 68 M 464 82 L 473 70 M 480 116 L 496 82 M 496 82 L 486 70 M 496 82 L 505 68" stroke-width="10.5"/>
+    <path d="M 358 338 C 314 298, 282 252, 272 196" stroke-width="16"/>
+    <path d="M 272 196 L 252 162 M 252 162 L 236 154 M 252 162 L 258 144 M 272 196 L 292 162 M 292 162 L 285 144 M 292 162 L 308 154" stroke-width="10"/>
+    <path d="M 442 338 C 486 298, 518 252, 528 196" stroke-width="16"/>
+    <path d="M 528 196 L 508 162 M 508 162 L 492 154 M 508 162 L 515 144 M 528 196 L 548 162 M 548 162 L 542 144 M 548 162 L 564 154" stroke-width="10"/>
+  </g>
+  <circle cx="400" cy="124" r="6" fill="#7c58a4"/><circle cx="320" cy="116" r="6" fill="#7c58a4"/><circle cx="480" cy="116" r="6" fill="#7c58a4"/><circle cx="272" cy="196" r="6" fill="#7c58a4"/><circle cx="528" cy="196" r="6" fill="#7c58a4"/>
+  <g transform="translate(0,800) scale(1,-1)" fill="none" stroke="#745c96" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 400 396 L 400 124" stroke-width="18"/>
+    <path d="M 400 124 L 382 84 M 382 84 L 372 68 M 382 84 L 392 72 M 400 124 L 418 84 M 418 84 L 408 72 M 418 84 L 428 68" stroke-width="11"/>
+    <path d="M 366 396 C 358 310, 336 215, 320 116" stroke-width="17"/>
+    <path d="M 320 116 L 304 82 M 304 82 L 295 68 M 304 82 L 314 70 M 320 116 L 336 82 M 336 82 L 327 70 M 336 82 L 345 68" stroke-width="10.5"/>
+    <path d="M 434 396 C 442 310, 464 215, 480 116" stroke-width="17"/>
+    <path d="M 480 116 L 464 82 M 464 82 L 455 68 M 464 82 L 473 70 M 480 116 L 496 82 M 496 82 L 486 70 M 496 82 L 505 68" stroke-width="10.5"/>
+    <path d="M 358 338 C 314 298, 282 252, 272 196" stroke-width="16"/>
+    <path d="M 272 196 L 252 162 M 252 162 L 236 154 M 252 162 L 258 144 M 272 196 L 292 162 M 292 162 L 285 144 M 292 162 L 308 154" stroke-width="10"/>
+    <path d="M 442 338 C 486 298, 518 252, 528 196" stroke-width="16"/>
+    <path d="M 528 196 L 508 162 M 508 162 L 492 154 M 508 162 L 515 144 M 528 196 L 548 162 M 548 162 L 542 144 M 548 162 L 564 154" stroke-width="10"/>
+  </g>
+  <circle cx="400" cy="676" r="6" fill="#2c1c40"/><circle cx="320" cy="684" r="6" fill="#2c1c40"/><circle cx="480" cy="684" r="6" fill="#2c1c40"/><circle cx="272" cy="604" r="8" fill="#e5b342"/><circle cx="528" cy="604" r="6" fill="#2c1c40"/>
+  <line x1="28" y1="400" x2="772" y2="400" stroke="#f0e4b4" stroke-width="12"/>
+  <circle cx="366" cy="400" r="12" fill="#f0e4b4" fill-opacity="0.35" stroke="#f0e4b4" stroke-width="5"/>
+  <circle cx="400" cy="400" r="12" fill="#f0e4b4" fill-opacity="0.35" stroke="#f0e4b4" stroke-width="5"/>
+  <circle cx="434" cy="400" r="12" fill="#f0e4b4" fill-opacity="0.35" stroke="#f0e4b4" stroke-width="5"/>
+  <circle cx="400" cy="400" r="372" fill="none" stroke="#f0e4b4" stroke-width="16"/>
+</svg></a>
+    <svg class="brand-logo" viewBox="0 1.5 186 26.5" role="img" aria-label="OSINT-VHF">
     <defs>
       <linearGradient id="vhfGrad" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stop-color="#cfc7ff"/>
@@ -791,10 +1118,24 @@
     <rect x="-2" y="19.2" width="212" height="2.8" fill="var(--color-bg)"/>
     <rect x="9" y="13.2" width="176" height="2.2" fill="var(--color-bg)"/>
   </svg>
+  </div>
   <a href="#" id="navSources">Data sources</a>
   <a href="#" id="navReports">Reports</a>
   <a href="#" id="navAlerts">Alerts</a>
   <span id="syncTag" class="tag tag-outline sync-tag"><span class="sync-dot"></span>Loading live sheet…</span>
+  <div class="theme-picker" id="themePicker">
+    <button type="button" class="btn btn-secondary theme-btn" id="themeBtn" aria-haspopup="listbox" aria-expanded="false" title="Switch interface color theme">
+      <span class="theme-swatch" aria-hidden="true"></span>
+      <span id="themeBtnLabel">Theme</span>
+    </button>
+    <ul class="theme-menu" id="themeMenu" role="listbox" aria-label="Color theme" hidden>
+      <li><button type="button" class="theme-opt" role="option" data-theme-val="public-default"><span>Public Default (Nocturne)</span><span class="theme-swatch" style="background:#9184d9"></span></button></li>
+      <li><button type="button" class="theme-opt" role="option" data-theme-val="clinical"><span>Clinical (Light)</span><span class="theme-swatch" style="background:#0f6cbd"></span></button></li>
+      <li><button type="button" class="theme-opt" role="option" data-theme-val="warm-graphite"><span>Warm Graphite (Crop)</span><span class="theme-swatch" style="background:#6fa37a"></span></button></li>
+      <li><button type="button" class="theme-opt" role="option" data-theme-val="executive-indigo"><span>Executive Indigo (Livestock)</span><span class="theme-swatch" style="background:#6b8afd"></span></button></li>
+      <li><button type="button" class="theme-opt" role="option" data-theme-val="editorial-briefing"><span>Editorial Briefing</span><span class="theme-swatch" style="background:#2c5e4f"></span></button></li>
+    </ul>
+  </div>
   <button type="button" class="btn btn-secondary" id="syncBtn">
     <svg class="icon" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15.3-6.4M21 12a9 9 0 0 1-15.3 6.4M17 3v5h-5M7 21v-5h5"/></svg>
     Sync now
@@ -884,7 +1225,8 @@
         <svg id="mapSvg" viewBox="0 0 960 520"></svg>
         <div id="globeMap" style="position:absolute;inset:0;display:none"></div>
         <div id="timelineWrap" style="position:absolute;inset:0;display:none;box-sizing:border-box;padding:2px 6px 4px"><svg id="timelineSvg" width="100%" height="100%"></svg></div>
-        <button type="button" class="btn btn-secondary btn-sm" id="satToggle" style="position:absolute;left:10px;top:10px;z-index:5;display:none">Satellite</button>
+        <span id="globeStatus" role="status" style="position:absolute;left:10px;top:44px;z-index:5;pointer-events:none"></span>
+        <button type="button" class="btn btn-secondary btn-sm" aria-pressed="false" id="satToggle" title="Optional. Esri receives your IP address and the tile requests for the area you view." style="position:absolute;left:10px;top:10px;z-index:5;display:none">Load Esri satellite imagery</button>
         <div class="map-hint">Scroll to zoom · drag to pan · click an event to open its brief</div>
         <div class="zoom-controls">
           <button type="button" class="btn btn-secondary btn-icon" id="zoomIn" aria-label="Zoom in">+</button>
@@ -1032,9 +1374,45 @@
         LinkedIn
       </a>
       <button type="button" class="footer-badge vhf-mail">Email</button>
-      <button type="button" class="footer-badge" onclick="window.openTerms && openTerms()">Terms &amp; privacy</button>
-      <a class="footer-badge" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" title="Data and content: CC BY 4.0">Data CC BY 4.0</a>
-      <span style="font-size:13px;color:var(--ink-4);white-space:nowrap">© James Schlitt, PhD, MPH 2026</span>
+      <button type="button" class="footer-badge" onclick="window.openTerms && openTerms()">Terms</button>
+      <a class="footer-badge" href="privacy.html">Privacy</a>
+      <a id="footerCodeLicenseBadge" class="footer-badge" href="https://polyformproject.org/licenses/noncommercial/1.0.0" target="_blank" rel="noopener" title="Frontend code: PolyForm Noncommercial License 1.0.0">Code PolyForm NC 1.0</a>
+      <a id="footerLicenseBadge" class="footer-badge" href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener" title="Rolling 14-day public-edition dataset: CC BY-NC 4.0">Public Data CC BY-NC 4.0</a>
+      <span style="display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--ink-4);white-space:nowrap"><svg class="pb-mark" viewBox="0 0 800 800" role="img" aria-label="Patternborn Science Limited" style="width:20px;height:20px;flex:none;display:block">
+  <circle cx="400" cy="400" r="372" fill="#2c1c40"/>
+  <path d="M 28 400 A 372 372 0 0 1 772 400 Z" fill="#7c58a4"/>
+  <g fill="none" stroke="#f0e4b4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 400 396 L 400 124" stroke-width="18"/>
+    <path d="M 400 124 L 382 84 M 382 84 L 372 68 M 382 84 L 392 72 M 400 124 L 418 84 M 418 84 L 408 72 M 418 84 L 428 68" stroke-width="11"/>
+    <path d="M 366 396 C 358 310, 336 215, 320 116" stroke-width="17"/>
+    <path d="M 320 116 L 304 82 M 304 82 L 295 68 M 304 82 L 314 70 M 320 116 L 336 82 M 336 82 L 327 70 M 336 82 L 345 68" stroke-width="10.5"/>
+    <path d="M 434 396 C 442 310, 464 215, 480 116" stroke-width="17"/>
+    <path d="M 480 116 L 464 82 M 464 82 L 455 68 M 464 82 L 473 70 M 480 116 L 496 82 M 496 82 L 486 70 M 496 82 L 505 68" stroke-width="10.5"/>
+    <path d="M 358 338 C 314 298, 282 252, 272 196" stroke-width="16"/>
+    <path d="M 272 196 L 252 162 M 252 162 L 236 154 M 252 162 L 258 144 M 272 196 L 292 162 M 292 162 L 285 144 M 292 162 L 308 154" stroke-width="10"/>
+    <path d="M 442 338 C 486 298, 518 252, 528 196" stroke-width="16"/>
+    <path d="M 528 196 L 508 162 M 508 162 L 492 154 M 508 162 L 515 144 M 528 196 L 548 162 M 548 162 L 542 144 M 548 162 L 564 154" stroke-width="10"/>
+  </g>
+  <circle cx="400" cy="124" r="6" fill="#7c58a4"/><circle cx="320" cy="116" r="6" fill="#7c58a4"/><circle cx="480" cy="116" r="6" fill="#7c58a4"/><circle cx="272" cy="196" r="6" fill="#7c58a4"/><circle cx="528" cy="196" r="6" fill="#7c58a4"/>
+  <g transform="translate(0,800) scale(1,-1)" fill="none" stroke="#745c96" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 400 396 L 400 124" stroke-width="18"/>
+    <path d="M 400 124 L 382 84 M 382 84 L 372 68 M 382 84 L 392 72 M 400 124 L 418 84 M 418 84 L 408 72 M 418 84 L 428 68" stroke-width="11"/>
+    <path d="M 366 396 C 358 310, 336 215, 320 116" stroke-width="17"/>
+    <path d="M 320 116 L 304 82 M 304 82 L 295 68 M 304 82 L 314 70 M 320 116 L 336 82 M 336 82 L 327 70 M 336 82 L 345 68" stroke-width="10.5"/>
+    <path d="M 434 396 C 442 310, 464 215, 480 116" stroke-width="17"/>
+    <path d="M 480 116 L 464 82 M 464 82 L 455 68 M 464 82 L 473 70 M 480 116 L 496 82 M 496 82 L 486 70 M 496 82 L 505 68" stroke-width="10.5"/>
+    <path d="M 358 338 C 314 298, 282 252, 272 196" stroke-width="16"/>
+    <path d="M 272 196 L 252 162 M 252 162 L 236 154 M 252 162 L 258 144 M 272 196 L 292 162 M 292 162 L 285 144 M 292 162 L 308 154" stroke-width="10"/>
+    <path d="M 442 338 C 486 298, 518 252, 528 196" stroke-width="16"/>
+    <path d="M 528 196 L 508 162 M 508 162 L 492 154 M 508 162 L 515 144 M 528 196 L 548 162 M 548 162 L 542 144 M 548 162 L 564 154" stroke-width="10"/>
+  </g>
+  <circle cx="400" cy="676" r="6" fill="#2c1c40"/><circle cx="320" cy="684" r="6" fill="#2c1c40"/><circle cx="480" cy="684" r="6" fill="#2c1c40"/><circle cx="272" cy="604" r="8" fill="#e5b342"/><circle cx="528" cy="604" r="6" fill="#2c1c40"/>
+  <line x1="28" y1="400" x2="772" y2="400" stroke="#f0e4b4" stroke-width="12"/>
+  <circle cx="366" cy="400" r="12" fill="#f0e4b4" fill-opacity="0.35" stroke="#f0e4b4" stroke-width="5"/>
+  <circle cx="400" cy="400" r="12" fill="#f0e4b4" fill-opacity="0.35" stroke="#f0e4b4" stroke-width="5"/>
+  <circle cx="434" cy="400" r="12" fill="#f0e4b4" fill-opacity="0.35" stroke="#f0e4b4" stroke-width="5"/>
+  <circle cx="400" cy="400" r="372" fill="none" stroke="#f0e4b4" stroke-width="16"/>
+</svg><span>© 2026 Patternborn Science Limited (Co. No. 17596351)</span></span>
     </span>
   </footer>
 </div>
@@ -1074,8 +1452,39 @@
 </div>
 
 <script>
-const GSHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/1dWcBrV_qZGPkrfDXW2CKtgM_0UHouuuVf-e8BE9jeQ8/export?format=csv&gid=881754490";
-const GSHEET_DEVELOPMENTS_URL = GSHEET_CSV_URL.split('/export')[0] + '/gviz/tq?tqx=out:csv&sheet=Situational%20Developments';
+const ACTIVE_CFG = window.ACTIVE_TRACKER;
+const TRACKER_ID = window.ACTIVE_TRACKER_ID || 'public';
+const GSHEET_CSV_URL = ACTIVE_CFG.feeds?.figures;
+const GSHEET_DEVELOPMENTS_URL = ACTIVE_CFG.feeds?.developments;
+const GSHEET_CENSOR_URL = ACTIVE_CFG.feeds?.censor;
+const GSHEET_FORECAST_URL = ACTIVE_CFG.feeds?.forecast;
+const GSHEET_REPORTS_URL = ACTIVE_CFG.feeds?.reports;
+const GSHEET_RAW_URL = ACTIVE_CFG.feeds?.raw;
+
+(function applyTrackerChrome() {
+  const cfg = window.ACTIVE_TRACKER || ACTIVE_CFG;
+  const h1 = document.querySelector('.page-title');
+  const sub = document.getElementById('pageSub');
+  if (h1) h1.textContent = cfg.heading;
+  if (sub) sub.textContent = cfg.subtitle;
+  const logoSpans = document.querySelectorAll('.brand-logo text tspan');
+  if (logoSpans.length >= 4 && cfg.shortMark) {
+    logoSpans[0].textContent = cfg.shortMark[0];
+    logoSpans[1].textContent = cfg.shortMark[1];
+    logoSpans[2].textContent = cfg.shortMark[0];
+    logoSpans[3].textContent = cfg.shortMark[1];
+  }
+  const sheetAnchor = document.querySelector('.table-card .card-meta a');
+  if (sheetAnchor && cfg.sheetEditUrl) sheetAnchor.href = cfg.sheetEditUrl;
+  else if (sheetAnchor) sheetAnchor.remove();
+  const licBadge = document.getElementById('footerLicenseBadge');
+  if (licBadge && cfg.isCommercial) {
+    licBadge.removeAttribute('href');
+    licBadge.removeAttribute('target');
+    licBadge.textContent = 'Proprietary Feed · All Rights Reserved';
+    licBadge.title = '© 2026 Patternborn Science Limited (Company No. 17596351). All rights reserved.';
+  }
+})();
 let developmentRows = [], developmentState = 'pending';
 const rawBleedIndex = new Set();
 // Live-data state — declared at the top because the render guards read it on the very first
@@ -1088,7 +1497,6 @@ let dataLoaded = false, sheetRetries = 0;
 // rejected resurfaces here. Fail-open: if the list is unreachable, all data is shown and a
 // visible warning is raised — a quarantine-list outage must never blank the dashboard.
 // Censored lives in the output workbook alongside the published surveillance feeds.
-const GSHEET_CENSOR_URL = GSHEET_CSV_URL.split('/export')[0] + '/export?format=csv&gid=1260102873';
 let censorRules = [];        // enabled rules: [{pathogen, location, matching_method, dmin, dmax, reason, label}]
 let censorState = 'idle';    // 'idle' | 'live' | 'unavailable'
 const censorStats = { figures: 0, reports: 0, raw: 0 };
@@ -1690,7 +2098,6 @@ function renderForecastCard(series, fcPathogenOverride) {
   function goToPrimary(pathogen, country) {
     // Reset region + location search so the target is not filtered out
     activeRegion = 'All regions';
-    const rs = document.getElementById('region'); if (rs) rs.value = 'All regions';
     locationQuery = '';
     const sq = document.getElementById('search'); if (sq) sq.value = '';
     tablePage = 0;
@@ -2098,6 +2505,166 @@ function restoreDialogFocus() { if (dialogOpener) { try { dialogOpener.focus(); 
 
 // Every article behind ONE row's figure on its last-updated date — the row-scoped
 // counterpart to openArticlePopup (which is scoped to a date across the whole pathogen).
+function speciesBreakdownEntries(rows, dateStr) {
+  if (activeSpecies !== ALL_SPECIES) return null;
+  const seed = (rows && rows[0]) || null;
+  let pool = rows || [];
+  if (seed && Array.isArray(allRows) && allRows.length) {
+    const loc = seed.location || seed.figureLoc || seed.country;
+    const sameSlice = allRows.filter(r =>
+      r.pathogen === seed.pathogen &&
+      r.location === loc &&
+      r.report_date === (dateStr || seed.report_date) &&
+      (!seed.measure || r.measure === seed.measure) &&
+      r.outlier === 'False'
+    );
+    if (sameSlice.length) pool = sameSlice;
+  }
+  const bySp = new Map();
+  pool.forEach(r => {
+    const sp = cleanText(r.species) || 'Unspecified';
+    const val = +r.value;
+    if (!isFinite(val) || val <= 0) return;
+    bySp.set(sp, Math.max(bySp.get(sp) || 0, val));
+  });
+  if (bySp.size < 2) return null;
+  const entries = [...bySp.entries()].map(([species, value]) => ({ species, value })).sort((a, b) => b.value - a.value);
+  const total = entries.reduce((s, e) => s + e.value, 0);
+  if (total <= 0) return null;
+  return { entries, total };
+}
+
+function buildSpeciesRingSvg(data, size, innerRatio, interactive) {
+  const { entries, total } = data;
+  const cx = size / 2, cy = size / 2;
+  const R = size * 0.44, r = R * innerRatio;
+  let angle = -Math.PI / 2;
+  const arcs = entries.map((e, idx) => {
+    const frac = e.value / total;
+    const sweep = frac * Math.PI * 2;
+    const a0 = angle, a1 = angle + sweep;
+    angle = a1;
+    const large = sweep > Math.PI ? 1 : 0;
+    const x0 = cx + R * Math.cos(a0), y0 = cy + R * Math.sin(a0);
+    const x1 = cx + R * Math.cos(a1), y1 = cy + R * Math.sin(a1);
+    const ix0 = cx + r * Math.cos(a1), iy0 = cy + r * Math.sin(a1);
+    const ix1 = cx + r * Math.cos(a0), iy1 = cy + r * Math.sin(a0);
+    const color = SUB_PALETTE[idx % SUB_PALETTE.length];
+    const pct = (frac * 100).toFixed(1);
+    const d = `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${R.toFixed(2)} ${R.toFixed(2)} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)} L ${ix0.toFixed(2)} ${iy0.toFixed(2)} A ${r.toFixed(2)} ${r.toFixed(2)} 0 ${large} 0 ${ix1.toFixed(2)} ${iy1.toFixed(2)} Z`;
+    const attr = interactive ? ` data-sp-idx="${idx}"` : '';
+    return `<path d="${d}" fill="${color}" stroke="var(--color-neutral-900)" stroke-width="${size >= 40 ? 1.5 : 0.8}"${attr}></path>`;
+  }).join('');
+  const centerTxt = size >= 70
+    ? `<text x="${cx}" y="${cy - 2}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--color-text)">${total.toLocaleString()}</text><text x="${cx}" y="${cy + 10}" text-anchor="middle" font-size="9.5" fill="var(--ink-4)">combined</text>`
+    : '';
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true" style="display:block;flex:none">${arcs}${centerTxt}</svg>`;
+}
+
+function speciesRingTooltipHtml(data, focusIdx) {
+  const { entries, total } = data;
+  const svgHtml = buildSpeciesRingSvg(data, 88, 0.58, false);
+  const rowsHtml = entries.map((e, idx) => {
+    const color = SUB_PALETTE[idx % SUB_PALETTE.length];
+    const pct = ((e.value / total) * 100).toFixed(1);
+    const hi = focusIdx === idx ? 'font-weight:700;color:var(--color-text);' : '';
+    return `<div class="t-row" style="${hi}">
+      <span style="display:inline-flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:2px;background:${color};display:inline-block;flex:none"></span>${esc(e.species)}</span>
+      <span>${e.value.toLocaleString()} (${pct}%)</span>
+    </div>`;
+  }).join('');
+  return `<p class="t-title">Host species distribution</p>
+    <div style="display:flex;align-items:center;gap:12px;margin-top:6px">
+      ${svgHtml}
+      <div style="flex:1 1 auto;min-width:135px">${rowsHtml}</div>
+    </div>`;
+}
+
+function reportHostRows(rep) {
+  if (!rep || !Array.isArray(allRows) || !allRows.length) return [];
+  const geo = rep.geoCountry || geoCountry(rep.country || rep.place || '');
+  return allRows.filter(r =>
+    r.pathogen === rep.pathogen &&
+    r.outlier === 'False' &&
+    ((geo && geoCountry(r.location) === geo) || (rep.place && r.location === rep.place))
+  );
+}
+
+function formatHostCompact(hostStr, rows, dateStr, size, asBadge) {
+  const data = speciesBreakdownEntries(rows, dateStr);
+  const tokens = [...new Set(String(hostStr || '').split(/\s*\/\s*|\s*,\s*/).map(s => cleanText(s)).filter(Boolean))];
+  if (data && data.entries.length >= 2) {
+    const fullList = data.entries.map(e => e.species).join(' / ');
+    const ring = contextualSpeciesRingTrigger(rows, dateStr, size || 18);
+    const cls = asBadge ? 'host-compact-badge' : 'host-compact';
+    return `<span class="${cls}" title="Host species: ${esc(fullList)}"><span>Multi-host (${data.entries.length})</span>${ring}</span>`;
+  }
+  if (tokens.length >= 2) {
+    const fullList = tokens.join(' / ');
+    const cls = asBadge ? 'host-compact-badge' : 'host-compact';
+    return `<span class="${cls}" title="Host species: ${esc(fullList)}"><span>Multi-host (${tokens.length})</span></span>`;
+  }
+  const single = tokens[0] || (hostStr ? cleanText(hostStr) : '');
+  return single ? (asBadge ? `<span class="host-compact-badge">${esc(single)}</span>` : esc(single)) : '';
+}
+
+function formatHostCompactForReport(rep, size, onlyMulti) {
+  if (!rep) return '';
+  const rows = reportHostRows(rep);
+  const data = speciesBreakdownEntries(rows, rep.date);
+  const hostStr = rep.species || [...new Set(rows.map(r => cleanText(r.species)).filter(Boolean))].join(' / ');
+  const tokens = [...new Set(String(hostStr || '').split(/\s*\/\s*|\s*,\s*/).map(s => cleanText(s)).filter(Boolean))];
+  if (onlyMulti && !(data && data.entries.length >= 2) && tokens.length < 2) return '';
+  return formatHostCompact(hostStr, rows, rep.date, size || 16, true);
+}
+
+function contextualSpeciesRingTrigger(rows, dateStr, size) {
+  const data = speciesBreakdownEntries(rows, dateStr);
+  if (!data) return '';
+  const px = size || 18;
+  const payload = esc(JSON.stringify(data));
+  return `<button type="button" class="sp-ring-trigger" data-sp-ring="${payload}" aria-label="View host species ring breakdown" style="all:unset;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;vertical-align:middle;margin-left:6px;border-radius:50%;padding:1px">${buildSpeciesRingSvg(data, px, 0.54, true)}</button>`;
+}
+
+document.addEventListener('mousemove', (e) => {
+  const btn = e.target.closest && e.target.closest('.sp-ring-trigger');
+  if (!btn) return;
+  try {
+    const data = JSON.parse(btn.dataset.spRing);
+    const seg = e.target.closest('[data-sp-idx]');
+    const focusIdx = seg ? +seg.dataset.spIdx : -1;
+    showChartTip(e, speciesRingTooltipHtml(data, focusIdx));
+  } catch (err) {}
+});
+document.addEventListener('mouseout', (e) => {
+  const btn = e.target.closest && e.target.closest('.sp-ring-trigger');
+  if (!btn) return;
+  if (!e.relatedTarget || !btn.contains(e.relatedTarget)) hideChartTip();
+});
+document.addEventListener('focusin', (e) => {
+  const btn = e.target.closest && e.target.closest('.sp-ring-trigger');
+  if (!btn) return;
+  try {
+    const data = JSON.parse(btn.dataset.spRing);
+    const rect = btn.getBoundingClientRect();
+    showChartTip({ clientX: rect.right, clientY: rect.top }, speciesRingTooltipHtml(data, -1));
+  } catch (err) {}
+});
+document.addEventListener('focusout', (e) => {
+  if (e.target.closest && e.target.closest('.sp-ring-trigger')) hideChartTip();
+});
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest && e.target.closest('.sp-ring-trigger');
+  if (!btn) return;
+  e.stopPropagation();
+  try {
+    const data = JSON.parse(btn.dataset.spRing);
+    const seg = e.target.closest('[data-sp-idx]');
+    const focusIdx = seg ? +seg.dataset.spIdx : -1;
+    showChartTip(e, speciesRingTooltipHtml(data, focusIdx));
+  } catch (err) {}
+});
+
 function openFigureSourcePopup(rowId) {
   hideChartTip(); hideTooltip();
   const all = ((tableView.mode === 'subnational')
@@ -2120,8 +2687,9 @@ function openFigureSourcePopup(rowId) {
       urls: extractUrls(r.sources || '') };
   }).sort((a,b) => (b.canonical?1:0)-(a.canonical?1:0) || b.n-a.n || b.value-a.value);
   document.getElementById('drillTitle').textContent = `${row.country} · ${row.disease} — evidence for ${formatUKDate(row.date)}`;
-  document.getElementById('drillBody').innerHTML = arts.length ? (
-    `<p style="font-size:13px;color:var(--ink-3);margin:0 0 12px;line-height:1.5" title="${VETTING_TIP.replace(/"/g,'&quot;')}">${arts.length} matching figure row${arts.length>1?'s':''} reported for <strong>${esc(row.figureLoc||row.country)}</strong> on this date, backed by <strong>${ev.dom<=1 ? 'one publisher for this exact figure on this reporting day' : `${ev.dom} publishers for this exact figure on this reporting day`}</strong> across <strong>${ev.art}</strong> distinct article${ev.art!==1?'s':''} from <strong>${ev.dom}</strong> independent domain${ev.dom!==1?'s':''}. The <strong style="color:var(--color-accent-300)">canonical</strong> figure is the one shown in the table.</p>` +
+  const figRing = contextualSpeciesRingTrigger(rows, row.date, 24);
+  document.getElementById('drillBody').innerHTML = (arts.length ? (
+    `<p style="font-size:13px;color:var(--ink-3);margin:0 0 12px;line-height:1.5" title="${VETTING_TIP.replace(/"/g,'&quot;')}">${figRing ? `<span style="float:right;margin:0 0 6px 12px">${figRing}</span>` : ''}${arts.length} matching figure row${arts.length>1?'s':''} reported for <strong>${esc(row.figureLoc||row.country)}</strong> on this date, backed by <strong>${ev.dom<=1 ? 'one publisher for this exact figure on this reporting day' : `${ev.dom} publishers for this exact figure on this reporting day`}</strong> across <strong>${ev.art}</strong> distinct article${ev.art!==1?'s':''} from <strong>${ev.dom}</strong> independent domain${ev.dom!==1?'s':''}. The <strong style="color:var(--color-accent-300)">canonical</strong> figure is the one shown in the table.</p>` +
     vettingHtml + priorHtml + arts.map(a => {
       const q = qualityBand(a.score);
       // Noncanonical observations say WHAT displaced them: the canonical figure for the same measure.
@@ -2137,7 +2705,7 @@ function openFigureSourcePopup(rowId) {
       ${a.urls.length?`<div class="ev-cards">${a.urls.map(u => citeCard(u)).join('')}</div>`:'<div class="art-meta">No article link recorded.</div>'}
     </div>`;
     }).join('')
-  ) : '<p style="font-size:13px">No per-article detail recorded for this figure.</p>';
+  ) : '<p style="font-size:13px">No per-article detail recorded for this figure.</p>');
   dialogOpener = document.activeElement;
   document.getElementById('drillBackdrop').style.display = 'flex';
   document.getElementById('drillClose').focus();
@@ -2257,7 +2825,8 @@ function renderTable() {
     const prior = priorFigureEvidence(r);
     const srcTip = `${links.length} stored article-vetting links (vetted needs ${minVettingSources()}+ distinct publishers, counted by the backend); ${src} publisher${src===1?'':'s'} for this exact figure on ${r.date}${prior.domains ? `; ${prior.domains} publisher${prior.domains===1?'':'s'} reported the same value on prior dates (shown separately)` : ''}`;
     const srcHtml = `<button type="button" class="src-cell ${vetted ? '' : 'vet-unvetted'}" data-src="${r.id.replace(/"/g,'&quot;')}" title="${esc(srcTip)} — click to list articles">${links.length ? `${links.length} vettings` : `${src} publisher${src===1?'':'s'}`}</button>`;
-    const hostHtml = hostFor(r) || '<span class="src-vet">—</span>';
+    const baseHost = hostFor(r);
+    const hostHtml = formatHostCompact(baseHost, r.rowsAt, r.date, 18, false) || '<span class="src-vet">—</span>';
     const screenHtml = figureAcceptance(r);
     const doc = subnational ? locDocumentation(r.pathogen, r.country) : eventDocumentation(r.pathogenRaw, r.country);
     const hasCfr = r.deaths != null && r.cases;
@@ -2531,7 +3100,8 @@ function openBriefModal() {
   // The article title is the ONE large title, at the top; identity + provenance sit beneath it.
   document.getElementById('briefModalTitle').textContent = r.title || pName;
   const sub = document.getElementById('briefModalSub');
-  if (sub) sub.textContent = [pName, r.country, r.date].filter(Boolean).join('  ·  ');
+  const modalHostChip = (typeof formatHostCompactForReport === 'function') ? formatHostCompactForReport(r, 16, true) : '';
+  if (sub) sub.innerHTML = esc([pName, r.country, r.date].filter(Boolean).join('  ·  ')) + (modalHostChip ? '  ' + modalHostChip : '');
   const mf = document.getElementById('briefModalFile');
   if (mf) mf.innerHTML = r.reportFile ? 'Source record <code>' + esc(r.reportFile) + '</code>' : '';
   // Clone the rendered brief body (which already carries the risk/rationale block); drop only the
@@ -2578,8 +3148,73 @@ const projection = d3.geoNaturalEarth1();
 const path = d3.geoPath(projection);
 projection.fitExtent([[8,8],[width-8,height-8]], {type:'Sphere'});
 
-const noDataColor = col('--color-neutral-800');
-const dataCountryFill = 'color-mix(in srgb, ' + col('--color-accent-700') + ' 42%, ' + col('--color-neutral-800') + ')';
+function getNoDataColor() { return col('--color-neutral-800'); }
+function getDataCountryFill() { return 'color-mix(in srgb, ' + col('--color-accent-700') + ' 42%, ' + col('--color-neutral-800') + ')'; }
+
+(function initThemeSwitcher() {
+  const btn = document.getElementById('themeBtn');
+  const menu = document.getElementById('themeMenu');
+  const lbl = document.getElementById('themeBtnLabel');
+  if (!btn || !menu) return;
+  const NAMES = {
+    'public-default': 'Nocturne',
+    'clinical': 'Clinical',
+    'warm-graphite': 'Graphite',
+    'executive-indigo': 'Indigo',
+    'editorial-briefing': 'Editorial'
+  };
+  function syncThemeUI(t) {
+    if (lbl) lbl.textContent = NAMES[t] || 'Theme';
+    menu.querySelectorAll('.theme-opt').forEach(o => o.setAttribute('aria-selected', String(o.dataset.themeVal === t)));
+  }
+  syncThemeUI(document.documentElement.getAttribute('data-theme') || 'public-default');
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const open = menu.hidden;
+    menu.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+  });
+  let _themeTimer = null;
+  menu.addEventListener('click', (e) => {
+    const opt = e.target.closest('.theme-opt');
+    if (!opt) return;
+    const next = opt.dataset.themeVal;
+    const prev = document.documentElement.getAttribute('data-theme') || 'public-default';
+    if (next === prev) { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); return; }
+    const cs = getComputedStyle(document.documentElement);
+    const prevBg = cs.getPropertyValue('--color-bg').trim() || '#161826';
+    const prevAccent = cs.getPropertyValue('--color-accent').trim() || '#9184d9';
+    document.documentElement.classList.add('theme-transitioning');
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduceMotion && document.body) {
+      document.querySelectorAll('.theme-gradient-sweep').forEach(el => el.remove());
+      const sweep = document.createElement('div');
+      sweep.className = 'theme-gradient-sweep';
+      sweep.style.background = `radial-gradient(120% 90% at 88% 4%, ${prevAccent} 0%, ${prevBg} 68%)`;
+      document.body.appendChild(sweep);
+      setTimeout(() => sweep.remove(), 620);
+    }
+    document.documentElement.setAttribute('data-theme', next);
+    try { localStorage.setItem('osint_cache_' + TRACKER_ID + '_theme', next); } catch (err) {}
+    syncThemeUI(next);
+    menu.hidden = true;
+    btn.setAttribute('aria-expanded', 'false');
+    if (typeof syncGlobeTheme === 'function') syncGlobeTheme();
+    if (typeof renderMap === 'function') renderMap();
+    if (typeof renderTrendSection === 'function') renderTrendSection();
+    if (typeof renderLead === 'function') renderLead();
+    if (typeof renderBrief === 'function') renderBrief();
+    if (typeof rerenderTimelineIfShown === 'function') rerenderTimelineIfShown();
+    if (_themeTimer) clearTimeout(_themeTimer);
+    _themeTimer = setTimeout(() => document.documentElement.classList.remove('theme-transitioning'), 620);
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest || !e.target.closest('#themePicker')) {
+      menu.hidden = true;
+      btn.setAttribute('aria-expanded', 'false');
+    }
+  });
+})();
 const radiusScale = d3.scaleSqrt().domain([1, 5000]).range([3.5, 27]).clamp(true);
 
 // lon/lat + world-atlas feature name + region for every country that appears in the sheet
@@ -2741,7 +3376,7 @@ const articleRadius = d3.scaleSqrt().domain([1, 40]).range([4, 22]).clamp(true);
 function markerValue(m) { return mapMode === 'cases' ? (m.cases||0) : mapMode === 'deaths' ? (m.deaths||0) : mapMode === 'articles' ? (m.articles||0) : (m.risk||0); }
 function markerR(m) { return mapMode === 'cases' ? radiusScale(m.cases||1) : mapMode === 'deaths' ? radiusScale(m.deaths||1) : mapMode === 'articles' ? articleRadius(m.articles||1) : eventRadius(m.risk||1); }
 // Risk-severity scale (1 low → 9 critical): restrained slate→muted crimson, low chroma for a professional read.
-const sevColor = d3.scaleLinear().domain([1,5,9]).range([col('--sev-lo'),col('--sev-mid'),col('--sev-hi')]).interpolate(d3.interpolateHcl).clamp(true);
+function sevColor(v) { return d3.scaleLinear().domain([1,5,9]).range([col('--sev-lo'),col('--sev-mid'),col('--sev-hi')]).interpolate(d3.interpolateHcl).clamp(true)(v); }
 const eventRadius = d3.scaleSqrt().domain([1,9]).range([5,20]).clamp(true);
 let eventMarkers = [];
 // Quarantine an event report by its location and evidence-date interval, as in the backend.
@@ -2800,8 +3435,22 @@ function visibleEventMarkers() {
 }
 let highlightedCountry = null;
 
-let mapGroup = null, baseGroup = null, countryFeatures = null, zoomBehavior = null, currentK = 1, currentMarkers = [];
-let showUnvettedRaw = (() => { try { return localStorage.getItem('osint.showUnvetted') !== '0'; } catch (e) { return true; } })(); // Third-glyph layer: unvetted raw-article clusters (all three views)
+let mapGroup = null, baseGroup = null, zoomBehavior = null, currentK = 1, currentMarkers = [];
+let countryFeatures = null, worldGeometryRequest = null;
+function loadWorldGeometry() {
+  if (!worldGeometryRequest) {
+    worldGeometryRequest = d3.json('vendor/world-atlas/countries-110m.json').then(topology => {
+      const geometry = topojson.feature(topology, topology.objects.countries);
+      countryFeatures = geometry.features;
+      return geometry;
+    }).catch(error => {
+      worldGeometryRequest = null;
+      throw error;
+    });
+  }
+  return worldGeometryRequest;
+}
+let showUnvettedRaw = (() => { try { return localStorage.getItem('osint_cache_' + TRACKER_ID + '_showUnvetted') !== '0'; } catch (e) { return true; } })(); // Third-glyph layer: unvetted raw-article clusters (all three views)
 let unvettedRawGroup = null;
 // --- Marker de-collision --------------------------------------------------------------------
 // Several markers can resolve to the exact same map point: multiple national event reports at a
@@ -3055,7 +3704,7 @@ function syncUnvettedBanner() {
 }
 function setShowUnvetted(on) {
   showUnvettedRaw = !!on;
-  try { localStorage.setItem('osint.showUnvetted', on ? '1' : '0'); } catch (e) {}
+  try { localStorage.setItem('osint_cache_' + TRACKER_ID + '_showUnvetted', on ? '1' : '0'); } catch (e) {}
   document.getElementById('uvSwitch')?.setAttribute('aria-checked', String(showUnvettedRaw));
   if (showUnvettedRaw && rawArticlesState === 'idle' && typeof ensureRawArticles === 'function') ensureRawArticles();
   renderMap();
@@ -3088,9 +3737,14 @@ document.getElementById('mapMetricSeg').addEventListener('click', (e) => {
   setMapMode(btn.dataset.metric);
 });
 function renderMap() {
-  if (!dataLoaded) { const el = document.getElementById('mapCount'); if (el) el.textContent = 'Loading live data…'; return; }
+  if (!dataLoaded) {
+    const el = document.getElementById('mapCount');
+    if (el) el.textContent = ACTIVE_CFG.feeds ? 'Loading live data…' : 'No live feed configured';
+    const flat = document.getElementById('mapViewSeg').querySelector('[data-view="flat"]');
+    if (flat.getAttribute('aria-selected') !== 'true') return;
+  }
   // Third-glyph layer depends on the raw-article feed — kick off its lazy load if we're going to use it.
-  if (showUnvettedRaw && (rawArticlesState === 'idle')) ensureRawArticles();
+  if (dataLoaded && showUnvettedRaw && rawArticlesState === 'idle') ensureRawArticles();
   const draw = () => {
     if (!zoomBehavior) {
       svg.attr('viewBox', `0 0 ${width} ${height}`);
@@ -3124,7 +3778,7 @@ function renderMap() {
       .attr('class', 'country').attr('d', path)
       .attr('fill', d => {
         const v = casesByAtlas.get(d.properties.name);
-        if (v == null) return noDataColor;
+        if (v == null) return getNoDataColor();
         return choroplethColor(v, maxCases);
       });
     // Fan out any vetted markers landing on the same projected point (e.g. two national reports at
@@ -3148,7 +3802,7 @@ function renderMap() {
       .style('cursor', 'pointer').attr('tabindex', 0).attr('role', 'button')
       .attr('aria-label', d => `${d.title}. Risk ${d.risk} of 9. ${d.place}. Activate to open the brief.`)
       .attr('opacity', d => highlightedCountry && d.country !== highlightedCountry ? 0.28 : 1)
-      .each(function(d){ const fill = sevColor(d.risk||1); const g = d3.select(this); g.select('.marker').attr('fill', fill).attr('fill-opacity', d.scope==='national'?0.82:0.42).attr('stroke', d.scope==='national'?col('--color-neutral-100'):col('--color-neutral-400')).style('filter', 'drop-shadow(0 0 2px '+fill+')'); g.select('.marker-pulse').attr('fill', fill); })
+      .each(function(d){ const fill = sevColor(d.risk||1); const g = d3.select(this); const mHalo = isLightTheme() ? col('--color-surface') : col('--color-neutral-100'); g.select('.marker').attr('fill', fill).attr('fill-opacity', d.scope==='national'?0.86:0.52).attr('stroke', d.scope==='national'?mHalo:(isLightTheme()?col('--color-surface'):col('--color-neutral-400'))).style('filter', isLightTheme() ? 'drop-shadow(0 1px 2px rgba(15,23,42,0.22))' : ('drop-shadow(0 0 2px '+fill+')')); g.select('.marker-pulse').attr('fill', fill); })
       .on('mousemove', (event, d) => showTooltip(event, tooltipHTML(d)))
       .on('mouseleave', hideTooltip)
       .on('focus', function(event, d) { const r = mapWrap.getBoundingClientRect(), o = vFan.get(d) || [0,0]; showTooltip({clientX: r.left + (projection(d.lonlat)[0]+o[0])*(r.width/width), clientY: r.top + (projection(d.lonlat)[1]+o[1])*(r.height/height)}, tooltipHTML(d)); })
@@ -3162,23 +3816,28 @@ function renderMap() {
     renderUnvettedLayer(projection);
     const el = document.getElementById('mapCount');
     if (el) {
-      // Off-map = event reports that lack a coordinate entirely. Reports with a coordinate render
-      // from `r.lonlat` directly regardless of whether their country appears in GEO, so keying the
-      // count off GEO[r.geoCountry] misclassifies Ireland/Kenya/Portugal-style reports that DO
-      // place on the map via their coordinate.
-      const offReports = (reports||[]).filter(r => !r.lonlat);
-      const offTokens = [...new Set(offReports.map(r => r.place || r.country || (r.geoCountry||'')).filter(Boolean))];
-      el.textContent = `${currentMarkers.length} reported events` + (offReports.length ? ` \u00b7 ${offReports.length} off-map` : '');
-      el.title = offReports.length ? ('Event reports not placed on the map (missing coordinate or unrecognised country): ' + offTokens.join(', ')) : '';
-      el.style.cursor = offReports.length ? 'help' : '';
+      if (!dataLoaded) {
+        el.textContent = ACTIVE_CFG.feeds ? 'Loading live data…' : 'No live feed configured';
+        el.title = '';
+        el.style.cursor = '';
+      } else {
+        // Off-map = event reports that lack a coordinate entirely. Reports with a coordinate render
+        // from `r.lonlat` directly regardless of whether their country appears in GEO, so keying the
+        // count off GEO[r.geoCountry] misclassifies Ireland/Kenya/Portugal-style reports that DO
+        // place on the map via their coordinate.
+        const offReports = (reports||[]).filter(r => !r.lonlat);
+        const offTokens = [...new Set(offReports.map(r => r.place || r.country || (r.geoCountry||'')).filter(Boolean))];
+        el.textContent = `${currentMarkers.length} reported events` + (offReports.length ? ` \u00b7 ${offReports.length} off-map` : '');
+        el.title = offReports.length ? ('Event reports not placed on the map (missing coordinate or unrecognised country): ' + offTokens.join(', ')) : '';
+        el.style.cursor = offReports.length ? 'help' : '';
+      }
     }
     syncGlobeIfActive();
     syncMapResetBtn();
   };
   if (countryFeatures) { draw(); return; }
-  d3.json("vendor/world-atlas/countries-110m.json").then(topology => {
-    countryFeatures = topojson.feature(topology, topology.objects.countries).features;
-    draw();
+  loadWorldGeometry().then(draw).catch(error => {
+    console.warn('[map] local world geometry unavailable:', error.message);
   });
 }
 function applyZoomScaling() {
@@ -3236,14 +3895,40 @@ document.getElementById('zoomIn').addEventListener('click', () => { if (zoomBeha
 document.getElementById('zoomOut').addEventListener('click', () => { if (zoomBehavior) svg.transition().duration(250).call(zoomBehavior.scaleBy, 1/1.6); });
 document.getElementById('zoomReset').addEventListener('click', () => { if (zoomBehavior) svg.transition().duration(450).call(zoomBehavior.transform, d3.zoomIdentity); });
 
-// --- Globe view (MapLibre dark / satellite globe; same country markers as the flat map) ---
+// --- Globe view (local boundaries and optional Esri satellite imagery) ---
 let globe = null, globeSat = false, globeMarkers = [];
-const _x1 = "YjBkYzIzMjgwNjViNzE4NzVl";
-const _x2 = "MWRlYzc4XzFfNWJmMl8xYmM=";
-function _x(){ try{ return atob(_x1+_x2).split("").reverse().join(""); }catch(e){ return ""; } }
-const CARTO_DARK = { type:'raster', tiles:[`https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png?key=${_x()}`,`https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png?key=${_x()}`,`https://c.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png?key=${_x()}`], tileSize:256, attribution:'\u00a9 OpenStreetMap contributors \u00a9 CARTO' };
-const ESRI_SAT = { type:'raster', tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize:256, attribution:'Imagery \u00a9 Esri, Maxar, Earthstar Geographics' };
-function globeStyle(sat) { return { version:8, sources:{ base: sat ? ESRI_SAT : CARTO_DARK }, layers:[{ id:'base', type:'raster', source:'base' }], projection:{ type:'globe' } }; }
+const ESRI_SAT = { type:'raster', tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize:256, attribution:'Imagery © Esri, Maxar, Earthstar Geographics' };
+function isLightTheme() { const t = document.documentElement.getAttribute('data-theme'); return t === 'clinical' || t === 'editorial-briefing'; }
+function globeStyle(sat) {
+  const light = isLightTheme();
+  const sources = sat ? { base: ESRI_SAT } : {
+    base: { type: 'geojson', data: { type: 'FeatureCollection', features: countryFeatures || [] }, attribution: 'Made with Natural Earth' }
+  };
+  const layers = sat ? [{ id: 'base', type: 'raster', source: 'base' }] : [
+    { id: 'ocean', type: 'background', paint: { 'background-color': light ? '#dce7f0' : '#151b30' } },
+    { id: 'base', type: 'fill', source: 'base', paint: {
+      'fill-color': light ? '#f8fafc' : '#303852',
+      'fill-outline-color': light ? '#8a9eb0' : '#637293'
+    } }
+  ];
+  return { version: 8, sources, layers, projection: { type: 'globe' } };
+}
+function updateSatelliteButton() {
+  const button = document.getElementById('satToggle');
+  button.textContent = globeSat ? 'Return to local map' : 'Load Esri satellite imagery';
+  button.setAttribute('aria-pressed', String(globeSat));
+}
+function syncGlobeTheme() {
+  if (!globe) return;
+  if (!globeSat) {
+    try { globe.setStyle(globeStyle(false)); } catch (e) {}
+  } else {
+    addGlobeMarkers();
+  }
+}
+function showFlatMap() {
+  document.querySelector('#mapViewSeg [data-view="flat"]').click();
+}
 function initGlobe() {
   if (globe || typeof maplibregl === 'undefined') return;
   try {
@@ -3253,29 +3938,38 @@ function initGlobe() {
     globe.addControl(new maplibregl.NavigationControl({ showCompass:true, visualizePitch:true }), 'bottom-right');
     globe.on('style.load', () => {
       try { globe.setProjection({ type:'globe' }); } catch(e){}
-      // Starfield skybox: point stars at infinity that rotate WITH the globe.
-      // Added below 'base' so the Earth raster draws over them (stars sit behind).
-      if (window.StarfieldLayer && !globe.getLayer('starfield')) {
+      // Starfield skybox on dark themes only; light themes get a crisp daytime globe without dark space bleed.
+      if (!isLightTheme() && window.StarfieldLayer && !globe.getLayer('starfield')) {
         try { globe.addLayer(new StarfieldLayer({ starCount: 4500 }), 'base'); }
         catch(e){ console.warn('[starfield] add failed:', e && (e.message||e)); }
+      } else if (isLightTheme() && typeof globe.setFog === 'function') {
+        try { globe.setFog({ color: 'rgba(232,240,250,0.75)', 'high-color': 'rgba(246,248,252,0.9)', 'space-color': 'rgba(220,230,242,0.0)', 'horizon-blend': 0.08 }); } catch(e){}
+      }
+      const source = globe.getSource('base');
+      if (!globeSat && source && !countryFeatures) {
+        loadWorldGeometry().then(geometry => {
+          if (globe?.getSource('base') === source) source.setData(geometry);
+        }).catch(error => console.warn('[globe] local geometry unavailable:', error.message));
       }
       addGlobeMarkers();
     });
     // WebGL/tile failures: degrade honestly instead of showing a blank globe.
-    let globeFailed = false;
     globe.on('error', (e) => {
-      if (globeFailed) return;
-      const msg = String(e && e.error && e.error.message || e && e.errorStatus || '');
-      if (!/webgl|context/i.test(msg) && !e && !e.errorStatus) return;
-      globeFailed = true;
-      const gm = document.getElementById('globeMap');
-      if (gm) gm.innerHTML = '<p style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:13px;color:var(--color-neutral-400)">The globe view needs WebGL and map-tile access, which are unavailable here. The flat map remains fully functional.</p>';
-      const fb = [...document.querySelectorAll('#mapViewSeg .seg-opt')].find(b => b.dataset.view === 'flat');
-      if (fb) fb.click();
+      const message = e.error?.message || '';
+      if (/webgl|context lost/i.test(message)) {
+        showFlatMap();
+      } else if (globeSat && e.sourceId === 'base') {
+        globeSat = false;
+        updateSatelliteButton();
+        const status = document.getElementById('globeStatus');
+        status.textContent = 'Satellite imagery unavailable. Showing the local map.';
+        syncGlobeTheme();
+      }
     });
   } catch (err) {
     console.warn('[globe] init failed:', err && (err.message || err));
     globe = null;
+    showFlatMap();
   }
 }
 // Globe scatter in SCREEN px, not degrees: a degree fan is sub-pixel at world zoom,
@@ -3298,7 +3992,8 @@ function globeMarkerEl(m, dx, dy) {
   const el = document.createElement('div');
   const op = highlightedCountry && m.country !== highlightedCountry ? 0.28 : 0.82;
   const radius = m.scope==='national' ? '25%' : '50%';
-  const border = m.scope==='national' ? `2px solid ${col('--color-neutral-100')}` : `1px solid ${col('--color-neutral-400')}`;
+  const haloCol = isLightTheme() ? col('--color-surface') : col('--color-neutral-100');
+  const border = m.scope==='national' ? `2px solid ${haloCol}` : `1px solid ${isLightTheme() ? col('--color-surface') : col('--color-neutral-400')}`;
   const rep = (m.reportIdx != null && typeof reports !== 'undefined') ? reports[m.reportIdx] : null;
   const devRing = hasDevelopments(rep) ? `0 0 0 2px ${col('--color-bg')}, 0 0 0 3.5px ${col('--warn')}, ` : '';
   el.style.cssText = `width:0;height:0;overflow:visible;z-index:2`;
@@ -3354,9 +4049,15 @@ document.getElementById('mapViewSeg').addEventListener('click', (e) => {
   document.getElementById('mapSvg').style.display = flat ? '' : 'none';
   document.getElementById('globeMap').style.display = globeV ? 'block' : 'none';
   const tlw = document.getElementById('timelineWrap'); if (tlw) tlw.style.display = timeline ? 'block' : 'none';
-  document.querySelector('.zoom-controls').style.display = flat ? '' : 'none';
-  document.querySelector('.map-hint').style.display = flat ? '' : 'none';
+  const zcEl = document.querySelector('.zoom-controls'); if (zcEl) zcEl.style.display = flat ? '' : 'none';
+  const mhEl = document.querySelector('.map-hint'); if (mhEl) mhEl.style.display = flat ? '' : 'none';
   document.getElementById('satToggle').style.display = globeV ? '' : 'none';
+  if (!globeV && globeSat) {
+    globeSat = false;
+    updateSatelliteButton();
+    syncGlobeTheme();
+  }
+  document.getElementById('globeStatus').textContent = '';
   // Timeline is proportioned by articles by default; flat/globe markers by risk score.
   // Switching views auto-selects the matching weight so the intent stays obvious.
   if (timeline) setMapMode('articles', false);
@@ -3376,9 +4077,11 @@ document.getElementById('mapViewSeg').addEventListener('click', (e) => {
   if (timeline) { if (typeof ensureRawArticles === 'function' && rawArticlesState === 'idle') ensureRawArticles(); renderTimeline(); }
 });
 document.getElementById('satToggle').addEventListener('click', () => {
-  if (!globe) return; globeSat = !globeSat;
+  if (!globe || !window.dashboardTermsAcknowledged) return;
+  globeSat = !globeSat;
+  document.getElementById('globeStatus').textContent = '';
+  updateSatelliteButton();
   globe.setStyle(globeStyle(globeSat));
-  document.getElementById('satToggle').textContent = globeSat ? 'Dark map' : 'Satellite';
 });
 
 // --- Timeline (ridgeline) view: top-5 pathogens over the last 14 days ---
@@ -4625,13 +5328,14 @@ function openArticlePopup(dateStr, caseRows) {
   const dateUrls = [...new Map((caseRows||[]).flatMap(r => [...extractUrls(r.sources), ...measurementVettingLinks(r)]).map(u => [normUrl(u), u])).values()];
   const _host = (u) => { try { return new URL(u).hostname.replace(/^www\./,''); } catch(e){ return u; } };
   document.getElementById('drillTitle').textContent = `${label} — source quality for ${new Date(dateStr).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}`;
-  document.getElementById('drillBody').innerHTML = articles.length ? (
-    `<p style="font-size:13px;color:color-mix(in srgb, var(--color-text) 62%, transparent);margin:0 0 12px;line-height:1.5" title="${VETTING_TIP.replace(/"/g,'&quot;')}">${articles.length} figure row${articles.length>1?'s':''} reported this date: <strong>${vettedFigures} corroborated · ${articles.length-vettedFigures} unvetted</strong>, with ${dateUrls.length} distinct evidence article${dateUrls.length===1?'':'s'}. Corroboration is assessed separately for each fact. The <strong style="color:var(--color-accent-300)">canonical</strong> figure is the plotted point.</p>` +
+  const artRing = contextualSpeciesRingTrigger(caseRows, dateStr, 24);
+  document.getElementById('drillBody').innerHTML = (articles.length ? (
+    `<p style="font-size:13px;color:color-mix(in srgb, var(--color-text) 62%, transparent);margin:0 0 12px;line-height:1.5" title="${VETTING_TIP.replace(/"/g,'&quot;')}">${artRing ? `<span style="float:right;margin:0 0 6px 12px">${artRing}</span>` : ''}${articles.length} figure row${articles.length>1?'s':''} reported this date: <strong>${vettedFigures} corroborated · ${articles.length-vettedFigures} unvetted</strong>, with ${dateUrls.length} distinct evidence article${dateUrls.length===1?'':'s'}. Corroboration is assessed separately for each fact. The <strong style="color:var(--color-accent-300)">canonical</strong> figure is the plotted point.</p>` +
     articles.map(a => { const q=qualityBand(a.score); return `<div class="art-row">
       <div class="art-extract"><span><strong>${a.value.toLocaleString()}</strong> ${a.measure} · ${a.location} · ${a.species}</span><span class="qbadge ${q.cls}">${q.label} quality</span></div>
       <div class="art-meta">${a.canonical?`<span class="tag tag-accent" style="font-size:13px">canonical · ${canonReasonLabel(a.reason)}</span> `:''}<span>${a.vetted ? `${a.vettings.length} vetting${a.vettings.length===1?'':'s'} · corroborated` : 'unvetted'} · ${figureSourceLabel(a.articleCount, a.n)}</span>${a.quality&&a.quality!=='good'?` · <span title="statistical screening flag">${a.quality} flag</span>`:''}</div>
     </div>`; }).join('')
-  ) : '<p style="font-size:13px">No source detail recorded for this date.</p>';
+  ) : '<p style="font-size:13px">No source detail recorded for this date.</p>');
   if (dateUrls.length) {
     document.getElementById('drillBody').innerHTML += `<p class="art-src-h">Source articles (${dateUrls.length})</p>` +
       dateUrls.slice(0,20).map(u => { const t = titleFor(u); const h = _host(u); return `<div class="art-row"><a class="art-link" href="${u}" target="_blank" rel="noopener" title="${t ? String(t).replace(/"/g,'&quot;') : String(h).replace(/"/g,'&quot;')}">${t ? t + ' — ' + h : h} ↗</a></div>`; }).join('') +
@@ -4942,12 +5646,12 @@ function latestRejected(rows, pathogen, loc, measure, acceptedSet) {
   const urlSet = new Set(at.flatMap(r => extractUrls(r.sources)));
   return { value: Math.max(...vals), min: Math.min(...vals), max: Math.max(...vals), date: maxDate, sources: at.reduce((s,r)=>s+(+r.n_sources||1),0), articles: urlSet.size || at.length, rowsAt: at, url: ((at.find(r=>r.value==Math.max(...vals))||at[0]).sources||'').split(';')[0].trim(), loc };
 }
-function aggregatePathogenSeries(rows, pathogen, preferCountry) {
+function aggregatePathogenSeries(rows, pathogen, preferCountry, requireCountry = false) {
   const casesMeasure = reportType + '_cases', deathsMeasure = reportType + '_deaths';
   // Honour an explicitly-selected country so the national series matches the rest of the panel;
   // fall back to the dominant national outbreak only when nothing is selected (or the selected
   // country has no national series for this pathogen).
-  const loc = (preferCountry ? nationalLocationForCountry(rows, pathogen, preferCountry) : null) || primaryNationalLocation(rows, pathogen);
+  const loc = (preferCountry ? nationalLocationForCountry(rows, pathogen, preferCountry) : null) || (!requireCountry && primaryNationalLocation(rows, pathogen));
   if (!loc) { const s = []; s.loc = null; s.natCount = 0; return s; }
   const cByDate = canonicalByDate(rows, pathogen, loc, casesMeasure);
   const dByDate = canonicalByDate(rows, pathogen, loc, deathsMeasure);
@@ -4972,7 +5676,6 @@ function aggregatePathogenSeries(rows, pathogen, preferCountry) {
 }
 
 // --- Forecast / projection layer ---
-const GSHEET_FORECAST_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSV-zmb_y0Y1s_xOoiaUxhgsew4Cf5Vuo6EXOTbGjEk-X0D9DuM_26ZQRnUCfHPBuqWwVghogKsuR1k/pub?output=csv&gid=775674117";
 const forecastIndex = new Map(); // `${pathogen}||${location}||${measure}` -> [{date,p25,p50,p75,nObs}]
 // The forecast feed labels national series with a region prefix ("Africa, Democratic Republic of
 // the Congo") while every lookup here uses the bare national location. Without this alias layer
@@ -5425,7 +6128,7 @@ function timeTicksArg(scale) {
 
 function renderTrendSection() {
   if (!dataLoaded) {
-    document.getElementById('trendTitle').textContent = 'Loading live data…';
+    document.getElementById('trendTitle').textContent = ACTIVE_CFG.feeds ? 'Loading live data…' : 'No live data feed configured';
     document.getElementById('trendMeta').textContent = '';
     const ts = document.getElementById('trendSubtitle'); if (ts) ts.textContent = '';
     const ss = document.getElementById('sourceSubtitle'); if (ss) ss.textContent = '';
@@ -5434,14 +6137,10 @@ function renderTrendSection() {
     return;
   }
   trendGen++; // invalidate zoom callbacks installed by the previous render pass
-  // When All pathogens selected, show worst outbreak's country+pathogen instead of summing all
-  let tp = trendPathogen();
-  let effectiveTp = tp;
-  let worst = null;
-  if (isAll() && records.length) {
-    worst = worstCombo();
-    if (worst) effectiveTp = worst.pathogenRaw;
-  }
+  // An explicitly selected report defines the trend scope, including in All pathogens view.
+  const scopedPathogen = trendMode.country && trendMode.pathogen !== ALL && trendMode.pathogen;
+  const worst = !scopedPathogen && isAll() && records.length ? worstCombo() : null;
+  const effectiveTp = scopedPathogen || worst?.pathogenRaw || trendPathogen();
   // Toggle-driven subnational: if checkbox checked and a country is aligned, auto-show overlay
   if (showSubnational && !isAll()) {
     const cc = highlightedCountry || trendMode.country || null;
@@ -5459,7 +6158,7 @@ function renderTrendSection() {
     if (top) toggleCountry = top.country;
   }
   const subAvail = !!toggleCountry && (subnationalLocations(effectiveTp, toggleCountry, reportType+'_cases').length > 0 || subnationalLocations(effectiveTp, toggleCountry, reportType+'_deaths').length > 0);
-  const series = allRows.length ? aggregatePathogenSeries(viewRows(), effectiveTp, (highlightedCountry || trendMode.country || null)) : (function(){const s=trend.map(d=>({...d,sources:null}));s.loc=null;s.natCount=0;return s;})();
+  const series = allRows.length ? aggregatePathogenSeries(viewRows(), effectiveTp, (highlightedCountry || trendMode.country || null), Boolean(scopedPathogen)) : (function(){const s=trend.map(d=>({...d,sources:null}));s.loc=null;s.natCount=0;return s;})();
   // Resolve the effective plot view: orthogonal pairs (chart type vs granularity).
   // Auto only on page load or new event click (chartPref==='auto'): time series requires ≥5 canonical dates for cases OR deaths.
   let view;
@@ -5535,7 +6234,7 @@ function renderTrendSection() {
     renderSubnationalTrend(); return;
   }
   const label = PATHOGEN_LABELS[effectiveTp] || effectiveTp || '—';
-  const locName = series.loc || '—';
+  const locName = series.loc || (scopedPathogen && trendMode.country) || '—';
   const metaEl = document.getElementById('trendMeta');
   const outlierNoteEl = document.getElementById('outlierNote');
   if (view === 'bars') { renderComparisonBars(effectiveTp, series); return; }
@@ -6429,7 +7128,9 @@ function renderLead(){
   const deaths=localDeaths ? localDeaths.value : null;
   const fmt=n=>n==null?'\u2014':Number(n).toLocaleString('en-GB');
   document.getElementById('leadPathogen').textContent=r.disease||r.pathogen||'\u2014';
-  document.getElementById('leadLoc').textContent=r.place?('\u00b7 '+r.place):(r.geoCountry?('\u00b7 '+r.geoCountry):'');
+  const leadHostChip = (typeof formatHostCompactForReport === 'function') ? formatHostCompactForReport(r, 16, true) : '';
+  const leadLocTxt = r.place?('\u00b7 '+r.place):(r.geoCountry?('\u00b7 '+r.geoCountry):'');
+  document.getElementById('leadLoc').innerHTML = esc(leadLocTxt) + (leadHostChip ? ' ' + leadHostChip : '');
   const rel=relDays(r.date);
   document.getElementById('leadSub').textContent=(r.title||'')+(rel?('  \u00b7  updated '+rel):'');
   const sev=(typeof sevColor==='function')?sevColor(r.risk||1):'var(--color-accent)';
@@ -6588,7 +7289,6 @@ function fetchForecast() {
 }
 
 // --- AI event reports (Merged reports tab) ---
-const GSHEET_REPORTS_URL = "https://docs.google.com/spreadsheets/d/1dWcBrV_qZGPkrfDXW2CKtgM_0UHouuuVf-e8BE9jeQ8/export?format=csv&gid=649975965";
 const eventListEl = document.getElementById('eventList');
 const briefContentEl = document.getElementById('briefContent');
 const briefMetaEl = document.getElementById('briefMeta');
@@ -7024,7 +7724,7 @@ function resetAllFilters() {
   if (typeof activeInvestigatorGroup !== 'undefined') activeInvestigatorGroup = 'All';
   activeSpecies = ALL_SPECIES; activeRegion = 'All regions'; locationQuery = '';
   const setV = (id, v) => { const el = document.getElementById(id); if (el && [...(el.options || [])].some(o => o.value === v || o.text === v)) el.value = v; else if (el && el.tagName === 'INPUT') el.value = v; };
-  setV('pathoGroup', 'All'); setV('investigatorGroup', 'All'); setV('species', ALL_SPECIES); setV('region', 'All regions'); setV('search', '');
+  setV('pathoGroup', 'All'); setV('investigatorGroup', 'All'); setV('species', ALL_SPECIES); setV('search', '');
   if (typeof resetDrilldowns === 'function') resetDrilldowns();
   refreshPathogenSelector();
   resetFilters();
@@ -7039,13 +7739,16 @@ function resetFilters() {
   highlightedCountry = null;
   highlightSubLoc = null;
   showSubnational = false;
+  granPref = 'national';
+  chartPref = 'auto';
   trendMode = { mode: 'national' };
   tableView = { mode: 'national', id: null };
   tablePage = 0;
   selectedPathogen = ALL;
+  userChangedPathogen = false;
   const sel = document.getElementById('disease');
   if (sel && [...sel.options].some(o => o.value === ALL)) sel.value = ALL;
-  // One render pass: selectEvent (or the scheduler directly) redraws map/brief/stats/trend/table.
+  syncMapResetBtn();
   const vis = visibleReports();
   if (vis.length && !vis.some(({i}) => i === selectedIdx)) selectEvent(vis[0].i);
   else { renderEventList(); scheduleSelectRender(); }
@@ -7081,14 +7784,14 @@ function renderEventList() {
     return `<div class="event-item${i===selectedIdx?' selected':''}${hasDevelopments(r)?' has-dev':''}" data-idx="${i}">
       <p class="event-title">${highlightEventTitle(r, false)}</p>
       ${locLine}
-      <div class="event-meta"><span>${r.date} · ${scope}${r.crossover?' · zoonotic':''}</span><span class="tag ${riskTagClass(r.risk)}" title="${r.riskRationale||''}">Risk ${r.risk}</span></div>
+      <div class="event-meta"><span>${r.date} · ${scope}${r.crossover?' · zoonotic':''}${formatHostCompactForReport(r, 15, true) ? ' ' + formatHostCompactForReport(r, 15, true) : ''}</span><span class="tag ${riskTagClass(r.risk)}" title="${r.riskRationale||''}">Risk ${r.risk}</span></div>
       <div class="event-doc"><span class="doc-badge ${vet.cls}" title="${esc(REPORT_VETTING_TIP)}">${vet.label}</span><span class="doc-meta">${vet.count == null ? 'Vetting details unavailable' : `${vet.count} vetted article${vet.count===1?'':'s'}`} · ${citationCount} citation${citationCount===1?'':'s'}</span>${eventFlagsHtml(r)}</div>
     </div>`;
   }).join('') : '<p style="font-size:13px;color:var(--color-neutral-400);padding:8px 4px">No reports match the current pathogen / region / filter.</p>');
   const rfBtn = document.getElementById('resetFilters'); if (rfBtn) rfBtn.addEventListener('click', resetFilters);
   eventListEl.querySelectorAll('.event-item').forEach(el => {
     el.setAttribute('role','button'); el.setAttribute('tabindex','0');
-    el.addEventListener('click', (e) => { if (e.target.closest('a')) return; selectEvent(+el.dataset.idx); });
+    el.addEventListener('click', (e) => { if (e.target.closest('a, .sp-ring-trigger')) return; selectEvent(+el.dataset.idx); });
     el.addEventListener('keydown', (e) => { if (e.key==='Enter'||e.key===' ') { e.preventDefault(); selectEvent(+el.dataset.idx); } });
     el.addEventListener('mouseenter', () => { if (mapGroup) mapGroup.selectAll('g.marker-g').filter(d => d.reportIdx === +el.dataset.idx).classed('marker-hi', true); });
     el.addEventListener('mouseleave', () => { if (mapGroup) mapGroup.selectAll('g.marker-g').classed('marker-hi', false); });
@@ -7104,9 +7807,11 @@ function renderBrief() {
   const pHtml = who
     ? `<a class="meta-ref" href="${who}" target="_blank" rel="noopener" title="WHO — ${pName}">${pName} ↗</a>`
     : pName;
+  const briefHostChip = (typeof formatHostCompactForReport === 'function') ? formatHostCompactForReport(r, 16, true) : '';
   briefMetaEl.innerHTML = '<span style="font-size:15px;font-weight:600;color:var(--color-accent-200)">' + pHtml + '</span>' +
     '<span style="font-size:15px;font-weight:600;color:var(--color-text)"> · ' + r.country + '</span>' +
-    '<span style="font-size:15px;font-weight:400;color:var(--ink-3)"> · ' + r.date + '</span>';
+    '<span style="font-size:15px;font-weight:400;color:var(--ink-3)"> · ' + r.date + '</span>' +
+    (briefHostChip ? ' <span style="margin-left:6px">' + briefHostChip + '</span>' : '');
   const scope = isNational(r.place) ? 'National report' : 'Subnational report';
   // Report membership comes from the fuzzy fact network; figure corroboration stays in Figures.
   // Citation relationships below describe evidence coverage, separately from that admission gate.
@@ -7603,28 +8308,20 @@ function selectEvent(idx) {
   if (idx !== selectedIdx) evidenceExpanded = false;
   selectedIdx = idx;
   chartPref = 'auto';
-  if (r.pathogen && r.pathogen !== selectedPathogen) {
-    const sel = document.getElementById('disease');
-    if (sel && [...sel.options].some(o=>o.value===r.pathogen)) { sel.value=r.pathogen; selectedPathogen=r.pathogen; }
-  }
+  const previousCountry = highlightedCountry;
   highlightedCountry = r.geoCountry || null;
   if (r.geoCountry && r.pathogen) {
     const rec = records.find(x=>x.country===r.geoCountry && x.pathogenRaw===r.pathogen);
     tableView = (rec && rec.subCount>0) ? { mode:'subnational', id: rec.id } : { mode:'national', id:null };
-    reportFilter = { country: r.geoCountry, pathogen: r.pathogen };
-    selectedPathogen = r.pathogen;
-    const sel2 = document.getElementById('disease'); if (sel2 && [...sel2.options].some(o=>o.value===r.pathogen)) sel2.value=r.pathogen;
     if (!isNational(r.place)) {
       highlightSubLoc = r.place;
       showSubnational = true;
       trendMode = { mode:'subnational', country: r.geoCountry, pathogen: r.pathogen };
       granPref = 'subnational';
     } else {
-      // Align to country: show toggle if subnational data exists, keep national view until toggled
-      highlightedCountry = r.geoCountry;
       highlightSubLoc = null;
-      // keep current showSubnational state; if already enabled keep overlay, else national
-      if (!showSubnational) { trendMode = { mode:'national' }; granPref = 'national'; }
+      showSubnational = showSubnational && previousCountry === r.geoCountry;
+      if (!showSubnational) { trendMode = { mode:'national', country: r.geoCountry, pathogen: r.pathogen }; granPref = 'national'; }
       else { trendMode = { mode:'subnational', country: r.geoCountry, pathogen: r.pathogen }; granPref = 'subnational'; }
     }
   } else {
@@ -7824,6 +8521,7 @@ function fetchReports() {
 // --- Live-data orchestration: boot load, auto-retry, and manual sync ---
 function setSync(html, title) { syncTagEl.innerHTML = html; if (title) syncTagEl.setAttribute('title', title); else syncTagEl.removeAttribute('title'); }
 function loadLiveData(manual) {
+  if (!ACTIVE_CFG.feeds || !window.dashboardTermsAcknowledged) return;
   if (manual) sheetRetries = 0;
   // On a retry before any data has loaded, restore the loading shimmer and clear the error state.
   if (!dataLoaded) { document.body.classList.add('preload'); document.body.classList.remove('dataerror'); }
@@ -7852,8 +8550,75 @@ function loadLiveData(manual) {
     }
   });
 }
-loadLiveData();
+function startDashboardFeeds() {
+  if (!ACTIVE_CFG.feeds) {
+    document.body.classList.remove('preload');
+    document.getElementById('pageSub').textContent = 'No live data feed is configured for this demo.';
+    document.getElementById('syncBtn').disabled = true;
+    setSync('No live feed configured');
+    const evEl = document.getElementById('eventList');
+    if (evEl) { evEl.setAttribute('aria-busy', 'false'); evEl.innerHTML = '<p class="card-meta" style="margin:8px 0">No live data feed is configured for this demo.</p>'; }
+    const brEl = document.getElementById('briefContent');
+    if (brEl) { brEl.setAttribute('aria-busy', 'false'); brEl.innerHTML = '<p style="font-size:13px;color:var(--ink-3);margin:0">No live data feed is configured for this demo.</p>'; }
+    renderMap(); renderTrendSection();
+    return;
+  }
+  loadLiveData();
+  setupIdleAutoRefresh();
+  loadExperimentMetadata();
+}
+
+document.addEventListener('dashboard-terms-acknowledged', startDashboardFeeds, { once: true });
+if (window.dashboardTermsAcknowledged) startDashboardFeeds();
 document.getElementById('syncBtn').addEventListener('click', () => loadLiveData(true));
+// Auto-refresh live sheets after 1 hour (3,600,000 ms) of user inactivity
+function setupIdleAutoRefresh() {
+  const IDLE_MS = 60 * 60 * 1000;
+  let idleTimer = null;
+  let lastActivity = Date.now();
+  function resetIdleTimer() {
+    lastActivity = Date.now();
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => {
+      if (!document.hidden) {
+        loadLiveData(false);
+        resetIdleTimer();
+      }
+    }, IDLE_MS);
+  }
+  ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'pointerdown'].forEach(evt =>
+    window.addEventListener(evt, resetIdleTimer, { passive: true })
+  );
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && Date.now() - lastActivity >= IDLE_MS) {
+      loadLiveData(false);
+      resetIdleTimer();
+    }
+  });
+  resetIdleTimer();
+}
+
+// Load Experiment Metadata when present (e.g., ?tracker=institutional)
+function loadExperimentMetadata() {
+  if (!ACTIVE_CFG.feeds.experimentMeta) return;
+  d3.csv(ACTIVE_CFG.feeds.experimentMeta).then(rows => {
+    const meta = {};
+    (rows || []).forEach(r => { if (r.key) meta[r.key.trim()] = (r.value || '').trim(); });
+    if (meta.name) {
+      document.title = meta.name + ' — Patternborn Science';
+      const h1 = document.querySelector('.page-title');
+      if (h1) h1.textContent = meta.name;
+    }
+    if (meta.subtitle) {
+      const sub = document.getElementById('pageSub');
+      if (sub) sub.textContent = meta.subtitle;
+    }
+    if (meta.default_pathogen && !userChangedPathogen) {
+      defaultPathogen = foldPathogen(meta.default_pathogen);
+      if (typeof refreshPathogenSelector === 'function') refreshPathogenSelector();
+    }
+  }).catch(() => {});
+}
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const bb = document.getElementById('briefBackdrop'); if (bb && bb.style.display === 'flex') { closeBriefModal(); return; } const d = document.getElementById('drillBackdrop'); if (d && d.style.display === 'flex') { hideChartTip(); d.style.display = 'none'; restoreDialogFocus(); } } });
 
 
@@ -7865,7 +8630,6 @@ function openDialog(title, html) { hideChartTip(); dialogOpener = document.activ
 // Fetched lazily — it is large (~8 MB) — so it never blocks first paint. The raw tab and the
 // aggregated tab are parallel views sharing only ~31% of URLs, so NO screening or admission
 // semantics are projected onto raw rows; the Screened in/All/Screened out toggle belongs to figures only.
-const GSHEET_RAW_URL = "https://docs.google.com/spreadsheets/d/1dWcBrV_qZGPkrfDXW2CKtgM_0UHouuuVf-e8BE9jeQ8/export?format=csv&gid=361501048";
 let rawArticles = null, rawArticlesSource = null, rawArticlesState = 'idle', rawPage = 0;
 const articleTitles = new Map(); // normalized URL -> original-language title
 const VETTING_TIP = "Vetted figures are corroborated by the backend: a source article behind the figure has at least the configured minimum of distinct publishers (min_vetting_sources, 2 by default), counted once per publisher. Corroboration links come from distinct source articles grouped for the same pathogen, place, host, measure, reporting day and value, or recorded fuzzy-vetting contributors. Additional articles are vettings; publisher counts are shown separately. Retained evidence does not expire when articles leave the active feed. Canonical selection and statistical screening do not establish corroboration.";
@@ -8175,6 +8939,7 @@ function reapplyRawCensor() {
   if (rawArticlesState === 'ready') document.dispatchEvent(new CustomEvent('rawarticles'));
 }
 function ensureRawArticles(force = false) {
+  if (!GSHEET_RAW_URL || !window.dashboardTermsAcknowledged) return;
   // Manual sync must refresh source evidence too, including retrying an earlier failure.
   if (rawArticlesState === 'loading' || (!force && rawArticlesState !== 'idle')) return;
   rawArticlesState = 'loading';
@@ -8397,15 +9162,15 @@ document.addEventListener('rawarticles', () => {
   const drb = document.getElementById('dataReportBackdrop');
   if (drb && drb.style.display !== 'none') renderDataReportBody();
 });
-document.getElementById('navDashboard')?.addEventListener('click', (e) => { e.preventDefault(); if (typeof resetFilters==='function') resetFilters(); const sq=document.getElementById('search'); if(sq){ sq.value=''; locationQuery=''; } window.scrollTo({ top: 0, behavior: 'smooth' }); });
 document.getElementById('navSources').addEventListener('click', (e) => { e.preventDefault();
+  if (!ACTIVE_CFG.feeds) return openDialog('Data sources', '<p>No live data feed is configured for this demo.</p>');
   openDialog('Data sources', `<p>Dashboard feeds<button type="button" class="section-help" aria-label="About sources" title="Open-source press extractions. Publisher links are available in each evidence panel. Use Sync now to refresh the feeds.">?</button></p>
     <table class="table"><thead><tr><th>Feed</th><th>Records</th><th>Content</th><th>Open</th></tr></thead><tbody>
     <tr><td>Outcome measurements</td><td>${(allRows.length||0).toLocaleString()}</td><td>Per-date case/death figures with screening + canonical selection</td><td><a href="${GSHEET_CSV_URL}" target="_blank" rel="noopener">CSV ↗</a></td></tr>
     <tr><td>Event reports</td><td>${reports.length||0}</td><td>AI outbreak briefs, risk scores, coordinates, references</td><td><a href="${GSHEET_REPORTS_URL}" target="_blank" rel="noopener">CSV ↗</a></td></tr>
     <tr><td>Forecasts</td><td>${forecastIndex.size||0} series</td><td>p25/p50/p75 projections where reporting history suffices</td><td><a href="${GSHEET_FORECAST_URL}" target="_blank" rel="noopener">CSV ↗</a></td></tr>
     <tr><td>Situational developments</td><td>${developmentRows.length}</td><td>Dated changes from event reports</td><td><a href="${GSHEET_DEVELOPMENTS_URL}" target="_blank" rel="noopener">CSV ↗</a></td></tr>
-    <tr><td>Source workbook</td><td>—</td><td>Shared publication workbook</td><td><a href="https://docs.google.com/spreadsheets/d/1dWcBrV_qZGPkrfDXW2CKtgM_0UHouuuVf-e8BE9jeQ8" target="_blank" rel="noopener">Sheet ↗</a></td></tr>
+    ${ACTIVE_CFG.sheetEditUrl ? `<tr><td>Source workbook</td><td>—</td><td>Shared publication workbook</td><td><a href="${ACTIVE_CFG.sheetEditUrl}" target="_blank" rel="noopener">Sheet ↗</a></td></tr>` : ''}
     </tbody></table>
     `);
 });

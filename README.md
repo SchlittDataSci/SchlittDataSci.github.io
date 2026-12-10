@@ -90,3 +90,17 @@ Self-hosted so visitors' browsers don't contact Google Fonts, unpkg or jsDelivr.
 - MapLibre GL JS 5.6.0 — BSD-3-Clause — `vendor/maplibre-gl/`
 - world-atlas 2.0.2 (countries-110m) — ISC; Natural Earth data, public domain — `vendor/world-atlas/`
 - Inter, Bricolage Grotesque, Hanken Grotesk, Spline Sans Mono — SIL Open Font License 1.1 — `vendor/fonts/` (latin + latin-ext subsets)
+
+
+## Licensing & Intellectual Property
+
+This repository hosts the open-source frontend client for **OSINT-VHF** (`https://osint-vhf.global`), operated by **Patternborn Science Limited** (Company No. `17596351`, registered in England & Wales). Software code and surveillance datasets are governed by separate terms:
+
+1. **Frontend Dashboard Code (`PolyForm Noncommercial 1.0.0`):**
+   The HTML, CSS, and client-side JavaScript authored in this repository are licensed under the **PolyForm Noncommercial License 1.0.0** (`https://polyformproject.org/licenses/noncommercial/1.0.0`, see `LICENSE`), excluding third-party bundled libraries under `vendor/` which retain their respective open-source licences. Non-commercial research, public health, educational, and personal uses are permitted; commercial use requires a written licence from Patternborn Science Limited.
+
+2. **Public-Edition Rolling Dataset (`CC BY-NC 4.0`):**
+   Structured outbreak figures, situation summaries, and rolling 14-day public-edition feeds displayed on the default public view of `osint-vhf.global` are licensed by Patternborn Science Limited under **Creative Commons Attribution-NonCommercial 4.0 International (`CC BY-NC 4.0`)**. Commercial use, automated resale, or incorporation into paid products or services requires a separate commercial licence from Patternborn Science Limited. Underlying linked news articles remain the copyright of their respective publishers.
+
+3. **Institutional & Commercial Trackers (All Rights Reserved):**
+   Targeted institutional, sector-specific, and longitudinal tracker feeds (including `?tracker=institutional` and future crop/livestock configurations) are **proprietary to Patternborn Science Limited** (`© 2026 Patternborn Science Limited. All rights reserved.`) and are excluded from both the PolyForm Noncommercial code licence and the `CC BY-NC 4.0` public dataset licence.

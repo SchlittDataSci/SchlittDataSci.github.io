@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img" aria-label="Patternborn Science Limited">
+  <defs>
+    <clipPath id="pbTopHalf">
+      <rect x="0" y="0" width="800" height="400"/>
+    </clipPath>
+    <clipPath id="pbBotHalf">
+      <rect x="0" y="400" width="800" height="400"/>
+    </clipPath>
+    <g id="pbCoralHalf" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Center stalk -->
+      <path d="M 400 396 L 400 124" stroke-width="16"/>
+      <path d="M 400 124 L 382 84 M 382 84 L 372 68 M 382 84 L 392 72" stroke-width="9.5"/>
+      <path d="M 400 124 L 418 84 M 418 84 L 408 72 M 418 84 L 428 68" stroke-width="9.5"/>
+      <!-- Inner-left stalk -->
+      <path d="M 366 396 C 358 310, 336 215, 320 116" stroke-width="15"/>
+      <path d="M 320 116 L 304 82 M 304 82 L 295 68 M 304 82 L 314 70" stroke-width="9"/>
+      <path d="M 320 116 L 336 82 M 336 82 L 327 70 M 336 82 L 345 68" stroke-width="9"/>
+      <!-- Inner-right stalk -->
+      <path d="M 434 396 C 442 310, 464 215, 480 116" stroke-width="15"/>
+      <path d="M 480 116 L 464 82 M 464 82 L 455 68 M 464 82 L 473 70" stroke-width="9"/>
+      <path d="M 480 116 L 496 82 M 496 82 L 486 70 M 496 82 L 505 68" stroke-width="9"/>
+      <!-- Outer-left branch -->
+      <path d="M 358 338 C 314 298, 282 252, 272 196" stroke-width="14"/>
+      <path d="M 272 196 L 252 162 M 252 162 L 236 154 M 252 162 L 258 144" stroke-width="8.5"/>
+      <path d="M 272 196 L 292 162 M 292 162 L 285 144 M 292 162 L 308 154" stroke-width="8.5"/>
+      <!-- Outer-right branch -->
+      <path d="M 442 338 C 486 298, 518 252, 528 196" stroke-width="14"/>
+      <path d="M 528 196 L 508 162 M 508 162 L 492 154 M 508 162 L 515 144" stroke-width="8.5"/>
+      <path d="M 528 196 L 548 162 M 548 162 L 542 144 M 548 162 L 564 154" stroke-width="8.5"/>
+    </g>
+  </defs>
+  <!-- Upper sky semicircle -->
+  <circle cx="400" cy="400" r="372" fill="#7c58a4" clip-path="url(#pbTopHalf)"/>
+  <!-- Lower reflection semicircle -->
+  <circle cx="400" cy="400" r="372" fill="#2c1c40" clip-path="url(#pbBotHalf)"/>
+  <!-- Upper cream coral stalks & fork nodes -->
+  <g clip-path="url(#pbTopHalf)">
+    <use href="#pbCoralHalf" stroke="#f0e4b4"/>
+    <circle cx="400" cy="124" r="5.5" fill="#7c58a4"/>
+    <circle cx="320" cy="116" r="5.5" fill="#7c58a4"/>
+    <circle cx="480" cy="116" r="5.5" fill="#7c58a4"/>
+    <circle cx="272" cy="196" r="5.5" fill="#7c58a4"/>
+    <circle cx="528" cy="196" r="5.5" fill="#7c58a4"/>
+  </g>
+  <!-- Lower reflected lavender stalks & fork nodes (with gold spark on outer-left fork) -->
+  <g clip-path="url(#pbBotHalf)" transform="translate(0,800) scale(1,-1)">
+    <use href="#pbCoralHalf" stroke="#745c96"/>
+    <circle cx="400" cy="124" r="5.5" fill="#2c1c40"/>
+    <circle cx="320" cy="116" r="5.5" fill="#2c1c40"/>
+    <circle cx="480" cy="116" r="5.5" fill="#2c1c40"/>
+    <circle cx="272" cy="196" r="6.5" fill="#e5b342"/>
+    <circle cx="528" cy="196" r="5.5" fill="#2c1c40"/>
+  </g>
+  <!-- Horizon line & base node rings -->
+  <line x1="28" y1="400" x2="772" y2="400" stroke="#f0e4b4" stroke-width="10"/>
+  <circle cx="366" cy="400" r="11" fill="#f0e4b4" fill-opacity="0.35" stroke="#f0e4b4" stroke-width="4.5"/>
+  <circle cx="400" cy="400" r="11" fill="#f0e4b4" fill-opacity="0.35" stroke="#f0e4b4" stroke-width="4.5"/>
+  <circle cx="434" cy="400" r="11" fill="#f0e4b4" fill-opacity="0.35" stroke="#f0e4b4" stroke-width="4.5"/>
+  <!-- Outer medallion border -->
+  <circle cx="400" cy="400" r="372" fill="none" stroke="#f0e4b4" stroke-width="14"/>
+</svg>

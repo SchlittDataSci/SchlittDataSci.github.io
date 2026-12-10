@@ -1,0 +1,87 @@
+# PolyForm Noncommercial License 1.0.0
+
+<https://polyformproject.org/licenses/noncommercial/1.0.0>
+
+## Acceptance
+
+In order to get any license under these terms, you must agree
+to them as both strict obligations and conditions to all
+your licenses.
+
+## Copyright License
+
+The licensor grants you a copyright license for the
+software to do everything you might do with the software
+that would otherwise infringe the licensor's copyright
+in it for any permitted purpose. However, you may
+only distribute the software according to [Distribution
+Limitation](#distribution-limitation) and make changes or new works
+based on the software according to [Changes and New Works
+Limitation](#changes-and-new-works-limitation).
+
+## Patent License
+
+The licensor grants you a patent license for the
+software that covers patent claims the licensor can
+license, or becomes able to license, that you would
+infringe by using the software.
+
+## Noncommercial Purposes
+
+Any noncommercial purpose is a permitted purpose.
+
+## Personal Uses
+
+Personal use for research, experiment, and testing for
+the benefit of public knowledge, personal study, private
+entertainment, hobby projects, amateur pursuits, or religious
+observance, without any anticipated commercial application,
+is use for a permitted purpose.
+
+## Noncommercial Organizations
+
+Use by any charitable organization, educational institution,
+public research organization, public safety or health
+organization, environmental protection organization,
+or government institution is use for a permitted purpose
+regardless of the source of funding or obligations resulting
+from the funding.
+
+## Distribution Limitation
+
+You may distribute copies of the software in source or object
+code form, as long as you include these terms with each copy
+and do not remove or alter any copyright, patent, trademark,
+or attribution notices.
+
+## Changes and New Works Limitation
+
+You may make changes to the software or create new works
+based on the software, as long as any distribution of those
+changes or new works complies with [Distribution
+Limitation](#distribution-limitation).
+
+## No Liability
+
+***As far as the law allows, the software comes as is, without
+any warranty or condition, and the licensor will not be liable
+to you for any damages arising out of these terms or the use
+or nature of the software, under any kind of legal claim.***
+
+## Definitions
+
+The **licensor** is Patternborn Science Limited (Company No. 17596351, registered in England & Wales).
+
+The **software** is the OSINT-VHF web dashboard frontend code authored in this repository (excluding third-party libraries under `vendor/`, which remain under their respective open-source licences).
+
+**You** refers to the individual or entity agreeing to these terms.
+
+**Your** refers to the singular or plural as appropriate.
+
+---
+
+### Separate Data & Trademark Terms
+
+1. **Public-Edition Dataset (`CC BY-NC 4.0`):** Structured outbreak figures, situation summaries, and rolling 14-day public-edition feeds served on the default public view of `https://osint-vhf.global` are licensed separately under Creative Commons Attribution-NonCommercial 4.0 International (`https://creativecommons.org/licenses/by-nc/4.0/`).
+2. **Institutional & Commercial Trackers (`All Rights Reserved`):** Sector-specific, longitudinal, or institutional tracker configurations (including `?tracker=institutional` and future crop/livestock configurations) are proprietary to Patternborn Science Limited (`© 2026 Patternborn Science Limited. All rights reserved.`).
+3. **Trademarks & Branding:** No license is granted to use the names, logos, or trademarks of Patternborn Science Limited or OSINT-VHF without prior written permission.

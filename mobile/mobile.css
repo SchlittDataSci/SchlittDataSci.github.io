@@ -11,11 +11,14 @@ html.m-compact :is(.grid-main, .row-2col, .briefs-split) { grid-template-columns
 html.m-compact :is(.grid-main, .row-2col, .briefs-split) > *, html.m-compact .card { min-width: 0; max-width: 100%; box-sizing: border-box; }
 html.m-compact body { padding-bottom: calc(var(--m-tab-h) + env(safe-area-inset-bottom)); -webkit-text-size-adjust: 100%; }
 
-html.m-compact .nav { flex-wrap: wrap; gap: 2px 14px; padding: calc(6px + env(safe-area-inset-top)) var(--space-3) 6px; }
-html.m-compact .nav .brand-logo { width: 140px; height: 26px; margin-right: auto; flex: none; }
+html.m-compact .nav { flex-wrap: wrap; gap: 4px 10px; padding: calc(6px + env(safe-area-inset-top)) var(--space-3) 6px; }
+html.m-compact .nav .nav-brand-lockup { gap: 7px; margin-right: auto; flex: none; }
+html.m-compact .nav .nav-pb-mark { width: 32px; height: 32px; }
+html.m-compact .nav .brand-logo { width: auto; height: 19px; margin-right: 0; margin-top: 0; flex: none; }
 html.m-compact .nav::before { content: ""; order: 3; flex-basis: 100%; height: 0; }
-html.m-compact .nav a { order: 4; font-size: var(--fs-2); min-height: 32px; display: inline-flex; align-items: center; color: var(--ink-3); }
-html.m-compact .nav #syncTag { order: 1; flex: 0 1 auto; min-width: 0; max-width: calc(100% - 140px - 40px - 40px); font-size: var(--fs-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.m-compact .nav > a { order: 4; font-size: var(--fs-2); min-height: 32px; display: inline-flex; align-items: center; color: var(--ink-3); }
+html.m-compact .nav .theme-picker { order: 5; margin-left: auto; }
+html.m-compact .nav #syncTag { order: 1; flex: 0 1 auto; min-width: 0; max-width: calc(100% - 236px); font-size: var(--fs-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html.m-compact .nav #syncBtn { order: 2; flex: none; font-size: 0; gap: 0; width: 40px; height: 40px; padding: 0; justify-content: center; }
 html.m-compact .nav #syncBtn .icon { width: 18px; height: 18px; margin: 0; }
 
