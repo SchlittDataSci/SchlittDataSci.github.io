@@ -150,7 +150,7 @@ html.m-compact .m-peek.show ~ .m-toast.show { display: none; }
 @media (prefers-reduced-motion: reduce) { html.m-compact .m-tab.m-pulse .m-tab-ic { animation: none; background: color-mix(in srgb, var(--color-accent) 28%, transparent); } }
 
 /* ================= touch interaction ================= */
-html.m-touch .tooltip:not(.m-peek-body), html.m-touch .maplibregl-popup.globe-pop { display: none !important; }   /* shown in .m-peek instead — never cropped by the plot frame */
+html.m-touch .tooltip:not(.m-peek-body) { display: none !important; }   /* shown in .m-peek instead — never cropped by the plot frame */
 html.m-touch .section-help, html.m-touch #tableHelpBtn { min-width: 28px; min-height: 28px; }
 
 html.m-touch .m-peek { display: flex; align-items: flex-start; gap: var(--space-2); position: fixed; left: 8px; right: 8px; z-index: 65;

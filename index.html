@@ -114,9 +114,6 @@ window.OSINT_TRACKERS = {
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
 <script src="vendor/d3/d3.min.js"></script>
 <script src="vendor/topojson-client/topojson-client.min.js"></script>
-<link rel="stylesheet" href="vendor/maplibre-gl/maplibre-gl.css">
-<script src="vendor/maplibre-gl/maplibre-gl.js"></script>
-<script src="starfield-layer.js"></script>
 <style>
   :root {
     /* Direction 1c — Humanist: Bricolage Grotesque display over Hanken Grotesk text, Spline Sans Mono
@@ -430,8 +427,6 @@ window.OSINT_TRACKERS = {
   .brand-logo { display: block; height: 29px; width: auto; margin-right: 0; margin-top: 0; flex: none; }
   .nav { padding: 6px var(--space-4); }
   .brand-logo .t { font-family: var(--font-heading); font-weight: 800; font-style: italic; font-size: 30px; letter-spacing: .5px; }
-  #globeStatus { font-size: 13px; line-height: 1.35; padding: 4px 10px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--color-neutral-900) 88%, transparent); color: var(--color-text); border: 1px solid var(--color-divider); box-shadow: var(--shadow-sm); }
-  #globeStatus:empty { display: none; }
   .toolbar { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; padding: var(--space-3) 0 var(--space-4); margin-bottom: var(--space-4); border-bottom: 1px solid var(--color-divider); }
   .toolbar .spacer { flex: 1; }
   .toolbar > .btn { margin-left: auto; }
@@ -738,17 +733,7 @@ window.OSINT_TRACKERS = {
      taps still inspect then act. touch-action:none is what lets the gesture reach d3.zoom. */
   #timelineSvg { touch-action: none; }
   @media (pointer: coarse) { #timelineSvg .tl-dot { stroke-width: 2.5px; } }
-  /* Globe popups share the exact tooltip language (bg, border, type scale, row layout) so the
-     two maps read as one product — and .t-row spans get real spacing via flex gap. */
-  .globe-pop .maplibregl-popup-content { background: var(--color-neutral-800); color: var(--color-text); border: 1px solid var(--color-divider); border-radius: var(--radius-sm); font-family: var(--font-body); font-size: 13px; box-shadow: var(--shadow-md); padding: 8px 10px; max-width: 260px; }
-  .globe-pop .maplibregl-popup-tip { display: none; }
-  .globe-pop .t-title { font-weight: 600; margin: 0 0 3px; }
-  .globe-pop .t-sub { font-size: 13px; color: var(--ink-3); margin: 0 0 6px; }
-  .globe-pop .t-row { display: flex; justify-content: space-between; gap: 10px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-  .globe-pop .t-foot { margin-top: 6px; padding-top: 5px; border-top: 1px solid var(--color-divider); font-size: 13px; color: var(--color-accent-300); }
-  /* Popups must clear the markers: marker roots carry explicit z-index 1 (unvetted) /
-     2 (events), which would otherwise paint them above the auto-stacked popup. */
-  .maplibregl-popup.globe-pop { z-index: 10; }
+  .globe-attrib { position:absolute; right:54px; bottom:12px; z-index:4; font-size:11px; color:var(--ink-4); background:color-mix(in srgb, var(--color-neutral-900) 72%, transparent); padding:2px 7px; border-radius:var(--radius-sm); pointer-events:none; }
   /* Dialogs must sit above every in-page layer (sticky table header z2, map tooltip z30). */
   /* JS reveals these with an inline `display:flex`, which overrides the design-system's
      `display:grid; place-items:center` — so re-assert centering for the flex axis here (a bare
@@ -756,11 +741,6 @@ window.OSINT_TRACKERS = {
      taller/wider than the viewport, so long evidence lists never clip. */
   .dialog-backdrop { position:fixed !important; inset:0 !important; z-index:60; padding:3vh 2vw; box-sizing:border-box; justify-content:center !important; align-items:center !important; place-items:center !important; }
   .dialog-backdrop > .dialog { margin:auto !important; max-height:94vh; }
-  #globeMap .maplibregl-ctrl-group { background: var(--color-neutral-900); border: 1px solid var(--color-divider); }
-  #globeMap .maplibregl-ctrl-group button + button { border-top: 1px solid var(--color-divider); }
-  html:not([data-theme="clinical"]):not([data-theme="editorial-briefing"]) #globeMap .maplibregl-ctrl-group button span { filter: invert(1); }
-  #globeMap .maplibregl-ctrl-attrib { background: color-mix(in srgb, var(--color-neutral-900) 82%, transparent); }
-  #globeMap .maplibregl-ctrl-attrib a { color: var(--ink-4); }
   .tooltip .t-cols { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; text-align: right; color: var(--ink-label); margin-bottom: 2px; }
   .tooltip .t-foot { margin-top: 6px; padding-top: 5px; border-top: 1px solid var(--color-divider); font-size: 13px; color: var(--color-accent-300); }
   .stat-inline { display: grid; grid-template-columns: 1fr 1fr; gap: 16px var(--space-3); margin-bottom: var(--space-3); }
@@ -772,6 +752,14 @@ window.OSINT_TRACKERS = {
   .forecast-inline span { color: var(--ink-4); }
   .art-row { border-top: 1px solid var(--color-divider); padding: 10px 2px; }
   .art-row:first-child { border-top: 0; }
+  .tracker-pick-list { display: flex; flex-direction: column; gap: 10px; }
+  .tracker-pick { display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left; padding: 12px 14px; border-radius: var(--radius-sm); border: 1px solid var(--color-divider); background: color-mix(in srgb, var(--color-text) 3%, transparent); color: var(--color-text); cursor: pointer; font: inherit; transition: border-color .15s ease, background .15s ease; }
+  .tracker-pick:hover, .tracker-pick:focus-visible { border-color: var(--color-accent-300); background: color-mix(in srgb, var(--color-accent-500) 12%, transparent); outline: none; }
+  .tracker-pick.is-active { border-color: color-mix(in srgb, var(--color-accent-300) 65%, transparent); background: color-mix(in srgb, var(--color-accent-500) 10%, transparent); }
+  .tracker-pick-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .tracker-pick-mark { font-family: var(--font-mono, monospace); font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--color-accent-200); }
+  .tracker-pick-title { font-size: 14px; font-weight: 600; color: var(--color-text); line-height: 1.35; }
+  .tracker-pick-sub { font-size: 12.5px; color: var(--ink-3); line-height: 1.4; }
   .art-link { display: inline-block; font-size: 13px; font-weight: 600; margin-bottom: 5px; word-break: break-word; }
   .art-extract { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--ink-2); padding: 2px 0; flex-wrap: wrap; }
   .art-extract > span:first-child { min-width: 0; word-break: break-word; }
@@ -983,8 +971,8 @@ window.OSINT_TRACKERS = {
       <details id="privacyNotice" style="font-size:13px;line-height:1.5;color:var(--ink-3)">
         <summary style="cursor:pointer;color:var(--color-accent-300);min-height:32px;display:flex;align-items:center">Privacy notice</summary>
         <div style="display:flex;flex-direction:column;gap:8px;padding-top:4px">
-          <p style="margin:0">GitHub Pages hosts this public demo and logs visitors’ IP addresses for security. After you acknowledge the terms, your browser requests public outbreak data from Google Sheets and refreshes it periodically while you use the dashboard. The default maps use files hosted with the site.</p>
-          <p style="margin:0">The optional Esri satellite view sends your IP address and map tile requests to Esri when you select it. We use browser storage for your acknowledgement and display settings. The demo does not include visitor analytics or advertising.</p>
+          <p style="margin:0">GitHub Pages hosts this public demo and logs visitors’ IP addresses for security. After you acknowledge the terms, your browser requests public outbreak data from Google Sheets and refreshes it periodically while you use the dashboard.</p>
+          <p style="margin:0">Both map views (flat and globe) render locally from bundled Natural Earth geometry—no external map tile, satellite imagery, analytics, or advertising providers are contacted. Browser storage is used only for your terms acknowledgement and display preferences.</p>
           <p style="margin:0"><a href="privacy.html" target="_blank" rel="noopener">Read the privacy notice</a>.</p>
         </div>
       </details>
@@ -1179,7 +1167,7 @@ window.OSINT_TRACKERS = {
     </div>
     <div class="field-inline">
       <label for="species" title="Scopes every data element — summary stats, map, plots and the figures table">Host</label>
-      <select id="species" class="input" style="min-width:150px"><option value="humans" selected>Humans</option><option>All species</option></select>
+      <select id="species" class="input" style="min-width:150px"><option value="All species" selected>All species</option><option value="humans">Humans</option></select>
     </div>
     <button type="button" class="btn btn-primary" id="dataReportBtn" title="Per-pathogen data availability — mapped events, event reports, plot days, sources, figures and raw rows"><span class="dr-sheen" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="dr-label"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M9.5 20V4M15 20v-7M20.5 20V8"></path></svg>Data report</span></button>
   </div>
@@ -1225,8 +1213,6 @@ window.OSINT_TRACKERS = {
         <svg id="mapSvg" viewBox="0 0 960 520"></svg>
         <div id="globeMap" style="position:absolute;inset:0;display:none"></div>
         <div id="timelineWrap" style="position:absolute;inset:0;display:none;box-sizing:border-box;padding:2px 6px 4px"><svg id="timelineSvg" width="100%" height="100%"></svg></div>
-        <span id="globeStatus" role="status" style="position:absolute;left:10px;top:44px;z-index:5;pointer-events:none"></span>
-        <button type="button" class="btn btn-secondary btn-sm" aria-pressed="false" id="satToggle" title="Optional. Esri receives your IP address and the tile requests for the area you view." style="position:absolute;left:10px;top:10px;z-index:5;display:none">Load Esri satellite imagery</button>
         <div class="map-hint">Scroll to zoom · drag to pan · click an event to open its brief</div>
         <div class="zoom-controls">
           <button type="button" class="btn btn-secondary btn-icon" id="zoomIn" aria-label="Zoom in">+</button>
@@ -1815,7 +1801,10 @@ function inInvestigatorGroup(p) {
 }
 function pathogenFamily(p) { return pathogenFamilyByName.get(foldPathogen(p)) || 'Other'; }
 // All configured trackers, including influenza, use the same live-data path.
+let _dbpCache = { key: null, val: null };
 function dataBearingPathogens() {
+  const k = [dataEpoch(), (allRows||[]).length, (reports||[]).length, (reportPathoLocs||[]).length, (rawArticles||[]).length, typeof forecastIndex !== 'undefined' ? forecastIndex.size : 0].join('|');
+  if (_dbpCache.key === k) return _dbpCache.val;
   const found = new Set();
   (allRows||[]).forEach(r => { if (r.pathogen) found.add(r.pathogen); });
   (reports||[]).forEach(r => { if (r.pathogen) found.add(r.pathogen); });
@@ -1824,7 +1813,9 @@ function dataBearingPathogens() {
   if (typeof forecastIndex !== 'undefined') forecastIndex.forEach((_, key) => {
     const p = String(key||'').split('||')[0]; if (p) found.add(p);
   });
-  return [...found];
+  const res = [...found];
+  _dbpCache = { key: k, val: res };
+  return res;
 }
 function refreshFamilySelector() {
   const sel = document.getElementById('pathoGroup'); if (!sel) return;
@@ -1841,21 +1832,25 @@ function applyGroupFilters() {
   // must not silently narrow that scope back to a single pathogen.
   selectedPathogen = ALL; userChangedPathogen = true;
   const ds = document.getElementById('disease'); if (ds) ds.value = ALL;
-  resetDrilldowns();
+  resetDrilldowns(true);
   refreshPathogenSelector();
-  renderStats(); renderTable(); renderMap(); renderTrendSection();
-  renderEventList();
   const visEvents = visibleReports();
+  if (highlightedCountry && !visEvents.some(({r}) => r.geoCountry === highlightedCountry)) highlightedCountry = null;
   if (visEvents.length) {
-    if (!visEvents.some(({i}) => i === selectedIdx)) selectedIdx = visEvents[0].i;
-    renderBrief();
+    if (!visEvents.some(({i}) => i === selectedIdx)) {
+      selectedIdx = visEvents[0].i;
+      evidenceExpanded = false;
+    }
   } else {
     selectedIdx = -1;
     if (briefContentEl) briefContentEl.innerHTML = `<p style="font-size:13px;color:var(--ink-3);margin:0">No event reports under the current filters.</p>`;
     if (briefMetaEl) briefMetaEl.innerHTML = '';
   }
-  if (typeof flyToFilteredMarkers === 'function') flyToFilteredMarkers();
+  renderEventList();
+  syncMapResetBtn();
   applyEmptyQueryState();
+  scheduleSelectRender(true);
+  if (typeof flyToFilteredMarkers === 'function') flyToFilteredMarkers();
   // Data report is scoped by the configured family too; refresh it if the dialog is open.
   const drb=document.getElementById('dataReportBackdrop');
   if (drb && drb.style.display !== 'none') renderDataReportBody();
@@ -1869,7 +1864,82 @@ document.getElementById('investigatorGroup').addEventListener('change', (e) => {
   activeInvestigatorGroup = e.target.value;
   applyGroupFilters();
 });
-document.getElementById('search').addEventListener('input', (e) => { locationQuery = e.target.value.trim().toLowerCase(); tablePage = 0; refreshPathogenSelector(); renderStats(); renderTable(); renderMap(); renderEventList(); flyToFilteredMarkers(); applyEmptyQueryState(); rerenderTimelineIfShown(); });
+function openTrackerSwitcher() {
+  const trackers = Object.values(window.OSINT_TRACKERS || {}).filter(t => t && t.feeds);
+  const currentId = window.ACTIVE_TRACKER_ID || 'public';
+  const rowsHtml = trackers.map(t => {
+    const active = t.id === currentId;
+    const mark = Array.isArray(t.shortMark) ? t.shortMark.join('-') : t.id.toUpperCase();
+    const badge = active
+      ? '<span class="tag tag-accent">Current</span>'
+      : (t.isCommercial ? '<span class="tag">Preview</span>' : '<span class="tag">Public</span>');
+    return `<button type="button" class="tracker-pick${active ? ' is-active' : ''}" data-tracker-id="${esc(t.id)}"${active ? ' aria-current="true"' : ''}>
+      <div class="tracker-pick-head">
+        <span class="tracker-pick-mark">${esc(mark)}</span>
+        ${badge}
+      </div>
+      <div class="tracker-pick-title">${esc(t.heading || t.title || t.id)}</div>
+      <div class="tracker-pick-sub">${esc(t.subtitle || '')}</div>
+    </button>`;
+  }).join('');
+  openDialog('Switch experiment view',
+    `<p style="font-size:13px;color:var(--ink-3);margin:0 0 12px;line-height:1.5">Select a configured surveillance tracker to load its live feed and layout.</p>` +
+    `<div class="tracker-pick-list">${rowsHtml}</div>`);
+  const body = document.getElementById('drillBody');
+  if (!body) return;
+  body.querySelectorAll('.tracker-pick').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const targetId = btn.dataset.trackerId;
+      if (!targetId || targetId === currentId) {
+        document.getElementById('drillBackdrop').style.display = 'none';
+        restoreDialogFocus();
+        return;
+      }
+      const u = new URL(window.location.href);
+      if (targetId === 'public') u.searchParams.delete('tracker');
+      else u.searchParams.set('tracker', targetId);
+      u.hash = '';
+      window.location.assign(u.toString());
+    });
+  });
+}
+let _searchDebounceT = 0;
+function triggerSearchFilter() {
+  refreshPathogenSelector();
+  const visEvents = visibleReports();
+  if (highlightedCountry && !visEvents.some(({r}) => r.geoCountry === highlightedCountry)) highlightedCountry = null;
+  if (visEvents.length && !visEvents.some(({i}) => i === selectedIdx)) {
+    selectedIdx = visEvents[0].i;
+    evidenceExpanded = false;
+  }
+  renderEventList();
+  syncMapResetBtn();
+  applyEmptyQueryState();
+  scheduleSelectRender(true);
+  flyToFilteredMarkers();
+  rerenderTimelineIfShown();
+}
+function checkTrackerTrigger(inputEl) {
+  if (!inputEl || inputEl.value.trim().toLowerCase() !== 'tracker') return false;
+  clearTimeout(_searchDebounceT);
+  const hadQuery = !!locationQuery;
+  inputEl.value = '';
+  locationQuery = '';
+  tablePage = 0;
+  if (hadQuery) triggerSearchFilter();
+  openTrackerSwitcher();
+  return true;
+}
+document.getElementById('search').addEventListener('input', (e) => {
+  if (checkTrackerTrigger(e.target)) return;
+  locationQuery = e.target.value.trim().toLowerCase();
+  tablePage = 0;
+  clearTimeout(_searchDebounceT);
+  _searchDebounceT = setTimeout(triggerSearchFilter, 120);
+});
+document.getElementById('search').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && checkTrackerTrigger(e.target)) e.preventDefault();
+});
 // When a location search (or region) excludes every event, the brief, trend and forecast panels
 // must not keep showing the previously-selected outbreak — clear them to an explicit empty state
 // so nothing contradicts the '0 events' the map and table already report. Restores on clear.
@@ -1957,9 +2027,14 @@ function rowsByPM(pathogen, measure) {
   if (_pmIdx.key !== k) { const m = new Map(); allRows.forEach(r => { const kk = r.pathogen + '||' + r.measure; let a = m.get(kk); if (!a) { a = []; m.set(kk, a); } a.push(r); }); _pmIdx = { key: k, map: m }; }
   return _pmIdx.map.get(pathogen + '||' + measure) || [];
 }
+let _drCacheKey = null, _drCacheVal = null;
 function displayRecords() {
   if (activeSpecies === ALL_SPECIES && screenState === 'accepted') return records;
-  return records.map(refineRecord).filter(Boolean);
+  const dk = dataEpoch() + '|' + activeSpecies + '|' + screenState + '|' + allRows.length;
+  if (_drCacheKey === dk && _drCacheVal) return _drCacheVal;
+  _drCacheKey = dk;
+  _drCacheVal = records.map(refineRecord).filter(Boolean);
+  return _drCacheVal;
 }
 // The forecast model fits human outcome series only — never overlay it on animal-host views.
 function forecastAllowed() { return activeSpecies === ALL_SPECIES || isHumanHost(activeSpecies); }
@@ -2148,7 +2223,7 @@ let tableView = { mode:'national', id:null };
 let tablePrevPathogen = null;
 const TABLE_MAX = 40;
 let lastTableRows = [];
-let activeSpecies = 'humans';
+let activeSpecies = 'All species';
 // Statistical screening state for the figures table: 'accepted' (default) shows only figures
 // that passed the chi-square/monotonicity screens; 'all' shows both; 'rejected' only the
 // rejected ones. "Vetting" language is deliberately NOT used here — vetting means
@@ -2168,35 +2243,64 @@ function passesScreen(r) {
   return screenState === 'accepted' ? r.outlier === 'False' : r.outlier === 'True';
 }
 // Rows behind one figure, honouring the species filter and the statistical-screen view.
+let _rffIdx = { key: null, byPML: null, byPMCNat: null, byPMC: null };
+function _getRffIndex() {
+  const k = dataEpoch() + '|' + activeSpecies + '|' + screenState + '|' + allRows.length;
+  if (_rffIdx.key === k) return _rffIdx;
+  const byPML = new Map(), byPMCNat = new Map(), byPMC = new Map();
+  const push = (m, key, r) => { let a = m.get(key); if (!a) { a = []; m.set(key, a); } a.push(r); };
+  const rows = viewRows();
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    if (!passesScreen(r) || !r.pathogen || !r.measure) continue;
+    const pm = r.pathogen + '||' + r.measure + '||';
+    if (r.location) push(byPML, pm + r.location, r);
+    const c = geoCountry(r.location);
+    if (c) {
+      const pmc = pm + c;
+      push(byPMC, pmc, r);
+      if (isNational(r.location)) push(byPMCNat, pmc, r);
+    }
+  }
+  _rffIdx = { key: k, byPML, byPMCNat, byPMC };
+  return _rffIdx;
+}
 function rowsForFigure(pathogen, country, measure, preferLoc, strictLoc) {
-  const base = rowsByPM(pathogen, measure).filter(r => passesScreen(r)
-    && (activeSpecies === ALL_SPECIES || cleanText(r.species) === activeSpecies));
+  const idx = _getRffIndex();
+  const pm = pathogen + '||' + measure + '||';
   // the record's own location string first, then any national row for the country, then anything
   // in-country — otherwise a species that was only ever reported subnationally drops the row
-  if (preferLoc) { const exact = base.filter(r => r.location === preferLoc); if (exact.length) return exact; }
+  if (preferLoc) { const exact = idx.byPML.get(pm + preferLoc); if (exact && exact.length) return exact; }
   // A SUBNATIONAL row must never fall back to the national (or another in-country) figure: doing so
   // reassigns the country total to a single county — the exact bleed-through we flag elsewhere. When the
   // county's own rows are all filtered out, the row drops instead of inheriting the national number.
   if (strictLoc) return [];
-  const nat = base.filter(r => geoCountry(r.location) === country && isNational(r.location));
-  if (nat.length) return nat;
-  return base.filter(r => geoCountry(r.location) === country);
+  const pmc = pm + country;
+  const nat = idx.byPMCNat.get(pmc);
+  if (nat && nat.length) return nat;
+  return idx.byPMC.get(pmc) || [];
 }
 // Records are built once from screen-passing human-and-animal rows; when either filter is on we
 // recompute the displayed figure from the matching subset instead of rebuilding everything.
 // FIGURES TABLE includes unvetted (1 source) figures with muted styling. Map/scorecard
 // apply the vetting gate; plots use canonical screened values and encode vetting as confidence.
+let _refineCacheKey = null, _refineCache = new WeakMap();
 function refineRecord(r) {
   if (activeSpecies === ALL_SPECIES && screenState === 'accepted') return r;
+  const rk = dataEpoch() + '|' + activeSpecies + '|' + screenState + '|' + allRows.length;
+  if (_refineCacheKey !== rk) { _refineCacheKey = rk; _refineCache = new WeakMap(); }
+  if (_refineCache.has(r)) return _refineCache.get(r);
   const p = r.pathogenRaw || r.pathogen, loc = r.figureLoc || r.country;
   const country = geoCountry(loc) || r.country;
   const strictLoc = r.scope === 'subnational';
   const c = latestOfAll(rowsForFigure(p, country, 'confirmed_cases', loc, strictLoc));
-  if (!c) return null;
+  if (!c) { _refineCache.set(r, null); return null; }
   const d = latestOfAll(rowsForFigure(p, country, 'confirmed_deaths', loc, strictLoc));
-  return Object.assign({}, r, { cases: c.value, casesRange: [c.min, c.max], date: c.date,
+  const out = Object.assign({}, r, { cases: c.value, casesRange: [c.min, c.max], date: c.date,
     sources: c.sources, articles: c.articles, rowsAt: c.rowsAt, figureSpecies: c.figureSpecies, sourceUrl: c.url,
     deaths: d ? d.value : null, deathSources: d ? d.sources : 0, deathRows: d ? d.rowsAt : [] });
+  _refineCache.set(r, out);
+  return out;
 }
 function isRecordVetted(r) { return recordFamilyRows(r).some(isVetted); }
 // Corroboration counts DISTINCT INDEPENDENT DOMAINS backing a fact, across the confirmed+suspected
@@ -2221,16 +2325,18 @@ function recordFamilyRows(r){
 function recordFamilyDomains(r){ return domainsOf(recordFamilyRows(r)); }
 // Historical source URLs belong to the measurement, independently of raw-feed expiry.
 // Live fuzzy-vetting links can enrich that evidence, but their absence cannot erase it.
-let _vetRawRef = null, _vetRawIndex = new Map();
+let _vetRawRef = null, _vetRawIndex = new Map(), _vetLinkCache = new WeakMap();
 function vettingLocationKey(loc) { return cleanText(loc).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
 function measurementVettingLinks(row) {
   if (_vetRawRef !== rawArticles) {
-    _vetRawRef = rawArticles; _vetRawIndex = new Map();
+    _vetRawRef = rawArticles; _vetRawIndex = new Map(); _vetLinkCache = new WeakMap();
     (rawArticles || []).forEach(r => {
       const key = [r.pathogen, normUrl(r.url || ''), cleanText(r.host_species)].join('|');
       if (!_vetRawIndex.has(key)) _vetRawIndex.set(key, []); _vetRawIndex.get(key).push(r);
     });
   }
+  const cached = row && _vetLinkCache.get(row);
+  if (cached) return cached;
   let aliases = []; try { aliases = JSON.parse(row.location_aliases || '[]'); } catch (e) {}
   const keys = new Set([row.location, ...(Array.isArray(aliases) ? aliases : [])].map(vettingLocationKey));
   const sources = [...new Map(extractUrls(row.sources || '').map(u => [normUrl(u), u])).values()];
@@ -2248,7 +2354,9 @@ function measurementVettingLinks(row) {
     });
   });
   if (sources.length) links.delete(normUrl(sources[0]));
-  return [...links.values()].sort();
+  const result = [...links.values()].sort();
+  if (row) _vetLinkCache.set(row, result);
+  return result;
 }
 // Largest backend publisher count among the raw rows behind this figure (same pathogen, article,
 // host and place match as measurementVettingLinks).
@@ -2326,6 +2434,46 @@ function priorFigureEvidence(record) {
   return { rows: previous, domains: figureSources(previous), dates: [...new Set(previous.map(r => r.report_date))].sort() };
 }
 let _reportFigCacheKey = '', _reportFigCache = new Map();
+let _rfIdx = { key: null, byPML: null };
+const _rowAliasKeysCache = new WeakMap();
+function _rowLocKeys(r) {
+  let ks = _rowAliasKeysCache.get(r);
+  if (ks) return ks;
+  const loc = String(r.location || '').trim().toLowerCase();
+  ks = loc ? [loc] : [];
+  if (r.location_aliases && r.location_aliases.length > 2) {
+    let raw = null;
+    try { raw = JSON.parse(r.location_aliases); } catch (e) {}
+    if (Array.isArray(raw)) {
+      for (let i = 0; i < raw.length; i++) {
+        const a = String(raw[i] || '').trim().toLowerCase();
+        if (a && ks.indexOf(a) < 0) ks.push(a);
+      }
+    }
+  }
+  _rowAliasKeysCache.set(r, ks);
+  return ks;
+}
+function _getReportFigIndex() {
+  const k = dataEpoch() + '|' + activeSpecies + '|' + allRows.length;
+  if (_rfIdx.key === k) return _rfIdx.byPML;
+  const byPML = new Map();
+  const rows = viewRows();
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    if (r.outlier !== 'False' || !r.pathogen || !r.measure) continue;
+    const prefix = r.pathogen + '||' + r.measure + '||';
+    const ks = _rowLocKeys(r);
+    for (let j = 0; j < ks.length; j++) {
+      const key = prefix + ks[j];
+      let a = byPML.get(key);
+      if (!a) { a = []; byPML.set(key, a); }
+      a.push(r);
+    }
+  }
+  _rfIdx = { key: k, byPML };
+  return byPML;
+}
 function reportFigure(report, measure) {
   const epoch = dataEpoch() + '|' + activeSpecies;
   if (_reportFigCacheKey !== epoch) { _reportFigCacheKey = epoch; _reportFigCache.clear(); }
@@ -2335,16 +2483,42 @@ function reportFigure(report, measure) {
   // different location in its country. No national fallback for local briefs.
   const key = String(report.place || '').trim().toLowerCase();
   if (!key) return null;
-  let aliases = []; try { aliases = JSON.parse(report.locationAliases || '[]'); } catch (e) {}
-  const keys = new Set([key, ...(Array.isArray(aliases) ? aliases : []).map(x => String(x).trim().toLowerCase())]);
-  const pool = viewRows().filter(r => r.pathogen === report.pathogen && r.measure === measure && r.outlier === 'False' &&
-    (!report.date || r.report_date <= report.date) && (() => {
-      const loc = String(r.location || '').trim().toLowerCase();
-      if (keys.has(loc)) return true;
-      let raw = []; try { raw = JSON.parse(r.location_aliases || '[]'); } catch (e) {}
-      return Array.isArray(raw) && raw.some(x => keys.has(String(x).trim().toLowerCase()));
-    })());
-  const result = latestOfAll(pool); _reportFigCache.set(cacheKey, result); return result;
+  let aliases = [];
+  if (report.locationAliases && report.locationAliases.length > 2) {
+    try { aliases = JSON.parse(report.locationAliases); } catch (e) {}
+  }
+  const keys = [key];
+  if (Array.isArray(aliases)) {
+    for (let i = 0; i < aliases.length; i++) {
+      const a = String(aliases[i] || '').trim().toLowerCase();
+      if (a && keys.indexOf(a) < 0) keys.push(a);
+    }
+  }
+  const byPML = _getReportFigIndex();
+  const prefix = report.pathogen + '||' + measure + '||';
+  const maxDate = report.date || '';
+  let pool;
+  if (keys.length === 1) {
+    const bucket = byPML.get(prefix + keys[0]);
+    if (!bucket || !bucket.length) { _reportFigCache.set(cacheKey, null); return null; }
+    pool = maxDate ? bucket.filter(r => r.report_date <= maxDate) : bucket;
+  } else {
+    const seen = new Set();
+    pool = [];
+    for (let i = 0; i < keys.length; i++) {
+      const bucket = byPML.get(prefix + keys[i]);
+      if (!bucket) continue;
+      for (let j = 0; j < bucket.length; j++) {
+        const r = bucket[j];
+        if (seen.has(r)) continue;
+        seen.add(r);
+        if (!maxDate || r.report_date <= maxDate) pool.push(r);
+      }
+    }
+  }
+  const result = pool.length ? latestOfAll(pool) : null;
+  _reportFigCache.set(cacheKey, result);
+  return result;
 }
 function activeReportFigure(report, measure) {
   const figure = reportFigure(report, measure);
@@ -2428,14 +2602,14 @@ function figureAcceptance(r) {
 }
 function hostFor(r) { return r.figureSpecies || (recordFamilyRows(r)[0] && cleanText(recordFamilyRows(r)[0].species)) || ''; }
 // Clears every subnational/filtered scope so a new selection starts from the national view.
-function resetDrilldowns() {
+function resetDrilldowns(skipList = false) {
   trendMode = { mode: 'national' }; granPref='national'; chartPref='auto';
   tableView = { mode: 'national', id: null };
   tablePage = 0;
   highlightSubLoc = null;
   if (typeof reportFilter !== 'undefined') reportFilter = null;
   showSubnational = false;
-  if (typeof renderEventList === 'function') renderEventList();
+  if (!skipList && typeof renderEventList === 'function') renderEventList();
 }
 function populateSpeciesSelect() {
   const sel = document.getElementById('species');
@@ -2446,12 +2620,11 @@ function populateSpeciesSelect() {
   let sp = Object.keys(hits);
   sp.sort((a,b) => a.localeCompare(b));
   const humanKey = sp.find(s => /^humans?$/i.test(s));
-  if (activeSpecies !== ALL_SPECIES && !sp.includes(activeSpecies)) activeSpecies = humanKey || ALL_SPECIES;
+  if (activeSpecies !== ALL_SPECIES && !sp.includes(activeSpecies)) activeSpecies = ALL_SPECIES;
   const rest = humanKey ? sp.filter(s => s !== humanKey) : sp;
   const opt = (v, label) => `<option value="${v}"${v === activeSpecies ? ' selected' : ''}>${label}</option>`;
-  let html = '';
+  let html = opt(ALL_SPECIES, `All species (${Object.values(hits).reduce((a,b)=>a+b,0).toLocaleString()})`);
   if (humanKey) html += opt(humanKey, `Humans (${hits[humanKey].toLocaleString()})`);
-  html += opt(ALL_SPECIES, `All species (${Object.values(hits).reduce((a,b)=>a+b,0).toLocaleString()})`);
   html += rest.map(s => opt(s, `${s} (${hits[s].toLocaleString()})`)).join('');
   sel.innerHTML = html;
 }
@@ -2505,28 +2678,44 @@ function restoreDialogFocus() { if (dialogOpener) { try { dialogOpener.focus(); 
 
 // Every article behind ONE row's figure on its last-updated date — the row-scoped
 // counterpart to openArticlePopup (which is scoped to a date across the whole pathogen).
+let _spSliceIdx = { key: null, byPLD: null };
+function _getSpSlice(pathogen, loc, dateStr) {
+  const k = dataEpoch() + '|' + allRows.length;
+  if (_spSliceIdx.key !== k) {
+    const byPLD = new Map();
+    for (let i = 0; i < allRows.length; i++) {
+      const r = allRows[i];
+      if (r.outlier !== 'False') continue;
+      const sk = r.pathogen + '||' + r.location + '||' + r.report_date;
+      let a = byPLD.get(sk);
+      if (!a) { a = []; byPLD.set(sk, a); }
+      a.push(r);
+    }
+    _spSliceIdx = { key: k, byPLD };
+  }
+  return _spSliceIdx.byPLD.get(pathogen + '||' + loc + '||' + dateStr) || null;
+}
 function speciesBreakdownEntries(rows, dateStr) {
   if (activeSpecies !== ALL_SPECIES) return null;
   const seed = (rows && rows[0]) || null;
   let pool = rows || [];
   if (seed && Array.isArray(allRows) && allRows.length) {
     const loc = seed.location || seed.figureLoc || seed.country;
-    const sameSlice = allRows.filter(r =>
-      r.pathogen === seed.pathogen &&
-      r.location === loc &&
-      r.report_date === (dateStr || seed.report_date) &&
-      (!seed.measure || r.measure === seed.measure) &&
-      r.outlier === 'False'
-    );
-    if (sameSlice.length) pool = sameSlice;
+    const bucket = _getSpSlice(seed.pathogen, loc, dateStr || seed.report_date);
+    if (bucket && bucket.length) {
+      const sameSlice = seed.measure ? bucket.filter(r => r.measure === seed.measure) : bucket;
+      if (sameSlice.length) pool = sameSlice;
+    }
   }
   const bySp = new Map();
-  pool.forEach(r => {
+  for (let i = 0; i < pool.length; i++) {
+    const r = pool[i];
     const sp = cleanText(r.species) || 'Unspecified';
     const val = +r.value;
-    if (!isFinite(val) || val <= 0) return;
-    bySp.set(sp, Math.max(bySp.get(sp) || 0, val));
-  });
+    if (!isFinite(val) || val <= 0) continue;
+    const prev = bySp.get(sp) || 0;
+    if (val > prev) bySp.set(sp, val);
+  }
   if (bySp.size < 2) return null;
   const entries = [...bySp.entries()].map(([species, value]) => ({ species, value })).sort((a, b) => b.value - a.value);
   const total = entries.reduce((s, e) => s + e.value, 0);
@@ -2580,22 +2769,39 @@ function speciesRingTooltipHtml(data, focusIdx) {
     </div>`;
 }
 
+let _rhIdx = { key: null, byPC: null, byPL: null };
 function reportHostRows(rep) {
   if (!rep || !Array.isArray(allRows) || !allRows.length) return [];
+  const k = dataEpoch() + '|' + allRows.length;
+  if (_rhIdx.key !== k) {
+    const byPC = new Map(), byPL = new Map();
+    const push = (m, key, r) => { let a = m.get(key); if (!a) { a = []; m.set(key, a); } a.push(r); };
+    for (let i = 0; i < allRows.length; i++) {
+      const r = allRows[i];
+      if (r.outlier !== 'False') continue;
+      const g = geoCountry(r.location) || '';
+      if (g) push(byPC, r.pathogen + '||' + g, r);
+      if (r.location) push(byPL, r.pathogen + '||' + r.location, r);
+    }
+    _rhIdx = { key: k, byPC, byPL };
+  }
   const geo = rep.geoCountry || geoCountry(rep.country || rep.place || '');
-  return allRows.filter(r =>
-    r.pathogen === rep.pathogen &&
-    r.outlier === 'False' &&
-    ((geo && geoCountry(r.location) === geo) || (rep.place && r.location === rep.place))
-  );
+  const a = geo ? (_rhIdx.byPC.get(rep.pathogen + '||' + geo) || []) : [];
+  const b = rep.place ? (_rhIdx.byPL.get(rep.pathogen + '||' + rep.place) || []) : [];
+  if (!b.length) return a;
+  if (!a.length) return b;
+  const seen = new Set(a);
+  const out = a.slice();
+  for (let i = 0; i < b.length; i++) if (!seen.has(b[i])) out.push(b[i]);
+  return out;
 }
 
-function formatHostCompact(hostStr, rows, dateStr, size, asBadge) {
-  const data = speciesBreakdownEntries(rows, dateStr);
+function formatHostCompact(hostStr, rows, dateStr, size, asBadge, preData) {
+  const data = preData !== undefined ? preData : speciesBreakdownEntries(rows, dateStr);
   const tokens = [...new Set(String(hostStr || '').split(/\s*\/\s*|\s*,\s*/).map(s => cleanText(s)).filter(Boolean))];
   if (data && data.entries.length >= 2) {
     const fullList = data.entries.map(e => e.species).join(' / ');
-    const ring = contextualSpeciesRingTrigger(rows, dateStr, size || 18);
+    const ring = contextualSpeciesRingTrigger(rows, dateStr, size || 18, data);
     const cls = asBadge ? 'host-compact-badge' : 'host-compact';
     return `<span class="${cls}" title="Host species: ${esc(fullList)}"><span>Multi-host (${data.entries.length})</span>${ring}</span>`;
   }
@@ -2608,18 +2814,28 @@ function formatHostCompact(hostStr, rows, dateStr, size, asBadge) {
   return single ? (asBadge ? `<span class="host-compact-badge">${esc(single)}</span>` : esc(single)) : '';
 }
 
+let _hostCompactRepCache = { key: null, map: new WeakMap() };
 function formatHostCompactForReport(rep, size, onlyMulti) {
   if (!rep) return '';
+  const ck = dataEpoch() + '|' + allRows.length + '|' + activeSpecies;
+  if (_hostCompactRepCache.key !== ck) _hostCompactRepCache = { key: ck, map: new WeakMap() };
+  const subKey = (size || 16) + '|' + (onlyMulti ? 1 : 0);
+  let byOpt = _hostCompactRepCache.map.get(rep);
+  if (byOpt && Object.hasOwn(byOpt, subKey)) return byOpt[subKey];
   const rows = reportHostRows(rep);
   const data = speciesBreakdownEntries(rows, rep.date);
   const hostStr = rep.species || [...new Set(rows.map(r => cleanText(r.species)).filter(Boolean))].join(' / ');
   const tokens = [...new Set(String(hostStr || '').split(/\s*\/\s*|\s*,\s*/).map(s => cleanText(s)).filter(Boolean))];
-  if (onlyMulti && !(data && data.entries.length >= 2) && tokens.length < 2) return '';
-  return formatHostCompact(hostStr, rows, rep.date, size || 16, true);
+  const out = (onlyMulti && !(data && data.entries.length >= 2) && tokens.length < 2)
+    ? ''
+    : formatHostCompact(hostStr, rows, rep.date, size || 16, true, data);
+  if (!byOpt) { byOpt = Object.create(null); _hostCompactRepCache.map.set(rep, byOpt); }
+  byOpt[subKey] = out;
+  return out;
 }
 
-function contextualSpeciesRingTrigger(rows, dateStr, size) {
-  const data = speciesBreakdownEntries(rows, dateStr);
+function contextualSpeciesRingTrigger(rows, dateStr, size, preData) {
+  const data = preData !== undefined ? preData : speciesBreakdownEntries(rows, dateStr);
   if (!data) return '';
   const px = size || 18;
   const payload = esc(JSON.stringify(data));
@@ -3047,6 +3263,7 @@ document.getElementById('reportRows').addEventListener('click', (e) => {
       highlightSubLoc = null;
       const sel = document.getElementById('disease');
       if (sel && [...sel.options].some(o=>o.value===rec.pathogenRaw)) { sel.value=rec.pathogenRaw; selectedPathogen=rec.pathogenRaw; }
+      syncMapResetBtn();
       renderStats();
       renderTrendSection();
     }
@@ -3436,12 +3653,13 @@ function visibleEventMarkers() {
 let highlightedCountry = null;
 
 let mapGroup = null, baseGroup = null, zoomBehavior = null, currentK = 1, currentMarkers = [];
-let countryFeatures = null, worldGeometryRequest = null;
+let countryFeatures = null, countryBorders = null, worldGeometryRequest = null;
 function loadWorldGeometry() {
   if (!worldGeometryRequest) {
     worldGeometryRequest = d3.json('vendor/world-atlas/countries-110m.json').then(topology => {
       const geometry = topojson.feature(topology, topology.objects.countries);
       countryFeatures = geometry.features;
+      countryBorders = topojson.mesh(topology, topology.objects.countries);
       return geometry;
     }).catch(error => {
       worldGeometryRequest = null;
@@ -3745,6 +3963,22 @@ function renderMap() {
   }
   // Third-glyph layer depends on the raw-article feed — kick off its lazy load if we're going to use it.
   if (dataLoaded && showUnvettedRaw && rawArticlesState === 'idle') ensureRawArticles();
+  // When Globe or Timeline is visible, skip rebuilding the hidden flat SVG DOM.
+  const mapSvgEl = document.getElementById('mapSvg');
+  if (dataLoaded && mapSvgEl && mapSvgEl.style.display === 'none') {
+    currentMarkers = visibleEventMarkers();
+    const el = document.getElementById('mapCount');
+    if (el) {
+      const offReports = (reports || []).filter(r => !r.lonlat);
+      const offTokens = [...new Set(offReports.map(r => r.place || r.country || (r.geoCountry || '')).filter(Boolean))];
+      el.textContent = `${currentMarkers.length} reported events` + (offReports.length ? ` \u00b7 ${offReports.length} off-map` : '');
+      el.title = offReports.length ? ('Event reports not placed on the map (missing coordinate or unrecognised country): ' + offTokens.join(', ')) : '';
+      el.style.cursor = offReports.length ? 'help' : '';
+    }
+    syncGlobeIfActive();
+    syncMapResetBtn();
+    return;
+  }
   const draw = () => {
     if (!zoomBehavior) {
       svg.attr('viewBox', `0 0 ${width} ${height}`);
@@ -3869,12 +4103,12 @@ function zoomToMarker(d) {
 function flyToLonlat(lonlat) {
   if (!lonlat) return;
   const onGlobe = globe && document.getElementById('globeMap').style.display !== 'none';
-  if (onGlobe) globe.flyTo({ center: lonlat, zoom: 3.6, duration: 800 });
+  if (onGlobe) globe.flyTo(lonlat, 2.35, 750);
   else zoomToMarker({ lonlat });
 }
-function topRiskSizeMarker() {
+function topRiskSizeMarker(markers) {
   let best = null, bestScore = -1;
-  visibleEventMarkers().forEach(m => {
+  (markers || visibleEventMarkers()).forEach(m => {
     const size = m.cases || 0;
     const score = size ? (m.risk || 0) * size : -1;
     if (score > bestScore) { bestScore = score; best = m; }
@@ -3886,96 +4120,52 @@ function flyToFilteredMarkers() {
   if (!markers.length) return;
   // Fly to the WORST outbreak in view (risk × case load), never the arithmetic mean of all markers —
   // averaging locations scattered across continents drops the camera into open ocean.
-  const worst = (typeof topRiskSizeMarker === 'function' && topRiskSizeMarker())
+  const worst = (typeof topRiskSizeMarker === 'function' && topRiskSizeMarker(markers))
     || markers.slice().sort((a,b) => ((b.risk||0)-(a.risk||0)) || ((b.cases||0)-(a.cases||0)))[0];
   if (worst) flyToLonlat(worst.lonlat);
 }
 
-document.getElementById('zoomIn').addEventListener('click', () => { if (zoomBehavior) svg.transition().duration(250).call(zoomBehavior.scaleBy, 1.6); });
-document.getElementById('zoomOut').addEventListener('click', () => { if (zoomBehavior) svg.transition().duration(250).call(zoomBehavior.scaleBy, 1/1.6); });
-document.getElementById('zoomReset').addEventListener('click', () => { if (zoomBehavior) svg.transition().duration(450).call(zoomBehavior.transform, d3.zoomIdentity); });
+function isGlobeViewActive() {
+  const gm = document.getElementById('globeMap');
+  return !!(globe && gm && gm.style.display !== 'none');
+}
+document.getElementById('zoomIn').addEventListener('click', () => {
+  if (isGlobeViewActive()) { globe.zoomBy(1.45, 240); return; }
+  if (zoomBehavior) svg.transition().duration(250).call(zoomBehavior.scaleBy, 1.6);
+});
+document.getElementById('zoomOut').addEventListener('click', () => {
+  if (isGlobeViewActive()) { globe.zoomBy(1 / 1.45, 240); return; }
+  if (zoomBehavior) svg.transition().duration(250).call(zoomBehavior.scaleBy, 1 / 1.6);
+});
+document.getElementById('zoomReset').addEventListener('click', () => {
+  if (isGlobeViewActive()) { globe.reset(450); return; }
+  if (zoomBehavior) svg.transition().duration(450).call(zoomBehavior.transform, d3.zoomIdentity);
+});
 
-// --- Globe view (local boundaries and optional Esri satellite imagery) ---
-let globe = null, globeSat = false, globeMarkers = [];
-const ESRI_SAT = { type:'raster', tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize:256, attribution:'Imagery © Esri, Maxar, Earthstar Geographics' };
+// --- Globe view (pure D3 geoOrthographic: HiDPI canvas sphere + choropleth + SVG markers) ---
+let globe = null;
 function isLightTheme() { const t = document.documentElement.getAttribute('data-theme'); return t === 'clinical' || t === 'editorial-briefing'; }
-function globeStyle(sat) {
-  const light = isLightTheme();
-  const sources = sat ? { base: ESRI_SAT } : {
-    base: { type: 'geojson', data: { type: 'FeatureCollection', features: countryFeatures || [] }, attribution: 'Made with Natural Earth' }
-  };
-  const layers = sat ? [{ id: 'base', type: 'raster', source: 'base' }] : [
-    { id: 'ocean', type: 'background', paint: { 'background-color': light ? '#dce7f0' : '#151b30' } },
-    { id: 'base', type: 'fill', source: 'base', paint: {
-      'fill-color': light ? '#f8fafc' : '#303852',
-      'fill-outline-color': light ? '#8a9eb0' : '#637293'
-    } }
-  ];
-  return { version: 8, sources, layers, projection: { type: 'globe' } };
-}
-function updateSatelliteButton() {
-  const button = document.getElementById('satToggle');
-  button.textContent = globeSat ? 'Return to local map' : 'Load Esri satellite imagery';
-  button.setAttribute('aria-pressed', String(globeSat));
-}
-function syncGlobeTheme() {
-  if (!globe) return;
-  if (!globeSat) {
-    try { globe.setStyle(globeStyle(false)); } catch (e) {}
-  } else {
-    addGlobeMarkers();
-  }
-}
-function showFlatMap() {
-  document.querySelector('#mapViewSeg [data-view="flat"]').click();
-}
-function initGlobe() {
-  if (globe || typeof maplibregl === 'undefined') return;
-  try {
-    globe = new maplibregl.Map({ container:'globeMap', style:globeStyle(false), center:[18,4], zoom:1.4, attributionControl:{ compact:true }, preserveDrawingBuffer:true,
-      // One finger spins the globe, two fingers pan / pinch-zoom — inline and full screen alike.
-      cooperativeGestures: false });
-    globe.addControl(new maplibregl.NavigationControl({ showCompass:true, visualizePitch:true }), 'bottom-right');
-    globe.on('style.load', () => {
-      try { globe.setProjection({ type:'globe' }); } catch(e){}
-      // Starfield skybox on dark themes only; light themes get a crisp daytime globe without dark space bleed.
-      if (!isLightTheme() && window.StarfieldLayer && !globe.getLayer('starfield')) {
-        try { globe.addLayer(new StarfieldLayer({ starCount: 4500 }), 'base'); }
-        catch(e){ console.warn('[starfield] add failed:', e && (e.message||e)); }
-      } else if (isLightTheme() && typeof globe.setFog === 'function') {
-        try { globe.setFog({ color: 'rgba(232,240,250,0.75)', 'high-color': 'rgba(246,248,252,0.9)', 'space-color': 'rgba(220,230,242,0.0)', 'horizon-blend': 0.08 }); } catch(e){}
-      }
-      const source = globe.getSource('base');
-      if (!globeSat && source && !countryFeatures) {
-        loadWorldGeometry().then(geometry => {
-          if (globe?.getSource('base') === source) source.setData(geometry);
-        }).catch(error => console.warn('[globe] local geometry unavailable:', error.message));
-      }
-      addGlobeMarkers();
+function syncGlobeTheme() { if (globe) { globe.refreshMarkers(); globe.render(); } }
+
+// Deterministic 3D unit-sphere starfield (no WebGL or external files needed).
+const GLOBE_STARS = (() => {
+  let seed = 0x51a7f1ed;
+  const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const stars = [];
+  for (let i = 0; i < 1200; i++) {
+    const u = rand() * 2 - 1, theta = rand() * Math.PI * 2;
+    const s = Math.sqrt(Math.max(0, 1 - u * u));
+    const tint = rand();
+    stars.push({
+      x: s * Math.cos(theta), y: u, z: s * Math.sin(theta),
+      r: 0.45 + Math.pow(rand(), 3) * 1.45,
+      a: 0.22 + rand() * 0.65,
+      col: tint < 0.16 ? '#c8d6ff' : tint > 0.86 ? '#ffe8c2' : '#eef2ff'
     });
-    // WebGL/tile failures: degrade honestly instead of showing a blank globe.
-    globe.on('error', (e) => {
-      const message = e.error?.message || '';
-      if (/webgl|context lost/i.test(message)) {
-        showFlatMap();
-      } else if (globeSat && e.sourceId === 'base') {
-        globeSat = false;
-        updateSatelliteButton();
-        const status = document.getElementById('globeStatus');
-        status.textContent = 'Satellite imagery unavailable. Showing the local map.';
-        syncGlobeTheme();
-      }
-    });
-  } catch (err) {
-    console.warn('[globe] init failed:', err && (err.message || err));
-    globe = null;
-    showFlatMap();
   }
-}
-// Globe scatter in SCREEN px, not degrees: a degree fan is sub-pixel at world zoom,
-// so each marker anchors at its true point (popups stay honest) while the visible
-// glyph rides an inner div translated by the scatter offset — zoom-proof with no
-// recompute. Root carries an explicit z-index locking developments > events > unvetted.
+  return stars;
+})();
+
 function globeScatter(items, sizeFn) {
   const out = new Map();
   collisionGroups(items, it => (it.lonlat || []).map(v => v.toFixed(3)).join(','), null)
@@ -3986,61 +4176,922 @@ function globeScatter(items, sizeFn) {
     });
   return out;
 }
-function globeMarkerEl(m, dx, dy) {
-  const r = Math.max(8, Math.min(46, markerR(m) * 1.7));
-  const fill = sevColor(m.risk||1);
-  const el = document.createElement('div');
-  const op = highlightedCountry && m.country !== highlightedCountry ? 0.28 : 0.82;
-  const radius = m.scope==='national' ? '25%' : '50%';
-  const haloCol = isLightTheme() ? col('--color-surface') : col('--color-neutral-100');
-  const border = m.scope==='national' ? `2px solid ${haloCol}` : `1px solid ${isLightTheme() ? col('--color-surface') : col('--color-neutral-400')}`;
-  const rep = (m.reportIdx != null && typeof reports !== 'undefined') ? reports[m.reportIdx] : null;
-  const devRing = hasDevelopments(rep) ? `0 0 0 2px ${col('--color-bg')}, 0 0 0 3.5px ${col('--warn')}, ` : '';
-  el.style.cssText = `width:0;height:0;overflow:visible;z-index:2`;
-  el.innerHTML = `<div style="width:${r}px;height:${r}px;border-radius:${radius};background:${fill};opacity:${op};border:${border};box-shadow:${devRing}0 0 4px ${fill};cursor:pointer;transform:translate(calc(-50% + ${dx || 0}px),calc(-50% + ${dy || 0}px))"></div>`;
-  return el;
+
+function globeChoroplethData() {
+  const casesByAtlas = new Map();
+  (isAll() ? displayRecords() : displayRecords().filter(r => r.pathogenRaw === selectedPathogen))
+    .filter(r => isActiveDate(r.date))
+    .filter(r => inPathoGroup(r.pathogenRaw))
+    .filter(r => activeRegion === 'All regions' || REGION_BY_COUNTRY[r.country] === activeRegion)
+    .forEach(r => {
+      const atlas = GEO[r.country]?.atlas;
+      if (!atlas) return;
+      const v = r.cases || 0;
+      casesByAtlas.set(atlas, Math.max(casesByAtlas.get(atlas) || 0, v));
+    });
+  return { casesByAtlas, maxCases: choroplethDomain() };
 }
-// Desktop: floating body-level tip (not clipped by the globe frame). Touch: MapLibre popup, which mobile.js reads into its peek sheet.
-function bindGlobeTip(el, mk, popup, htmlFn) {
-  el.addEventListener('mouseenter', (ev) => { if (tipsFloat()) showChartTip(ev, htmlFn()); else if (!popup.isOpen()) mk.togglePopup(); });
-  el.addEventListener('mousemove', (ev) => { if (tipsFloat()) showChartTip(ev, htmlFn()); });
-  el.addEventListener('mouseleave', () => { if (tipsFloat()) hideChartTip(); popup.remove(); });
-}
-function addGlobeMarkers() {
-  if (!globe) return;
-  globeMarkers.forEach(mk => mk.remove()); globeMarkers = [];
-  const gPX = globeScatter(currentMarkers.filter(m=>m.lonlat), m => Math.max(8, Math.min(46, markerR(m) * 1.7)));
-  currentMarkers.forEach(m => {
-    if (!m.lonlat) return;
-    const o = gPX.get(m) || [0, 0];
-    const el = globeMarkerEl(m, o[0].toFixed(1), o[1].toFixed(1));
-    const popup = new maplibregl.Popup({ offset:12, closeButton:false, className:'globe-pop', maxWidth:'280px' }).setHTML(tooltipHTML(m));
-    const mk = new maplibregl.Marker({ element:el }).setLngLat(m.lonlat).setPopup(popup).addTo(globe);
-    bindGlobeTip(el, mk, popup, () => tooltipHTML(m));
-    el.addEventListener('click', (ev) => { ev.stopPropagation(); popup.remove(); forceHideChartTip(); globe.flyTo({ center:m.lonlat, zoom:3.6, duration:800 }); if (typeof focusEvent==='function') focusEvent(m.reportIdx); });
-    globeMarkers.push(mk);
+
+function initGlobe() {
+  if (globe) return;
+  const host = document.getElementById('globeMap');
+  if (!host) return;
+  host.innerHTML = '';
+
+  const baseCanvas = document.createElement('canvas');
+  baseCanvas.id = 'globeCanvas';
+  baseCanvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none';
+  host.appendChild(baseCanvas);
+
+  const markerCanvas = document.createElement('canvas');
+  markerCanvas.id = 'globeMarkers';
+  markerCanvas.tabIndex = 0;
+  markerCanvas.setAttribute('role', 'application');
+  markerCanvas.setAttribute('aria-label', 'Interactive outbreak globe. Drag or use arrow keys to spin, scroll or press plus/minus to zoom, press N or P to cycle visible events, Enter to open brief.');
+  markerCanvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none;outline:none';
+  host.appendChild(markerCanvas);
+
+  const attrib = document.createElement('div');
+  attrib.className = 'globe-attrib';
+  attrib.textContent = 'Made with Natural Earth';
+  host.appendChild(attrib);
+
+  const mCtx = markerCanvas.getContext('2d');
+  const DEG2RAD = Math.PI / 180;
+
+  // Try zero-dependency WebGL1 for GPU-locked 60/120fps globe + starfield rendering.
+  const gl = (() => {
+    try {
+      return baseCanvas.getContext('webgl', { alpha: false, antialias: true, depth: false, stencil: false, powerPreference: 'high-performance' })
+        || baseCanvas.getContext('experimental-webgl', { alpha: false, antialias: true, depth: false });
+    } catch (e) { return null; }
+  })();
+  const ctx2d = gl ? null : baseCanvas.getContext('2d');
+  const proj2d = gl ? null : d3.geoOrthographic().clipAngle(90).precision(1.0);
+  const cPath2d = gl ? null : d3.geoPath(proj2d, ctx2d);
+  const graticule = d3.geoGraticule().step([20, 20])();
+
+  const state = {
+    rot: [-18, -12, 0],
+    scaleMul: 1.0,
+    minScale: 0.85,
+    maxScale: 6.5,
+    w: 960, h: 520, baseR: 220, dpr: 1,
+    raf: 0, animRaf: 0,
+    vel: [0, 0], inertiaRaf: 0,
+    dragging: false,
+    choro: { casesByAtlas: new Map(), maxCases: 0 },
+    evList: [],
+    uvList: [],
+    hitList: [],
+    hoverHit: null,
+    focusIdx: -1,
+    touchArmed: null,
+    texDirty: true,
+    lastTheme: null
+  };
+
+  // --- WebGL pipeline (static 3D starfield VBO + ray-sphere globe shader) ---
+  let glRes = null;
+  if (gl) {
+    const compile = (type, src) => {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+        console.warn('[globe-gl] shader error:', gl.getShaderInfoLog(sh));
+        gl.deleteShader(sh);
+        return null;
+      }
+      return sh;
+    };
+    const link = (vsSrc, fsSrc) => {
+      const vs = compile(gl.VERTEX_SHADER, vsSrc);
+      const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+      if (!vs || !fs) return null;
+      const p = gl.createProgram();
+      gl.attachShader(p, vs); gl.attachShader(p, fs);
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+        console.warn('[globe-gl] link error:', gl.getProgramInfoLog(p));
+        gl.deleteProgram(p);
+        return null;
+      }
+      return p;
+    };
+
+    const quadProg = link(
+      `attribute vec2 aPos; void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`,
+      `precision highp float;
+      uniform vec2 uRes;
+      uniform vec2 uCenter;
+      uniform float uRadius;
+      uniform vec2 uRotRad;
+      uniform float uLight;
+      uniform vec3 uLightBg;
+      uniform sampler2D uMap;
+      const float PI = 3.141592653589793;
+      const float TWO_PI = 6.283185307179586;
+      void main() {
+        vec2 dpx = gl_FragCoord.xy - uCenter;
+        vec2 p = dpx / uRadius;
+        float r2 = dot(p, p);
+        float r = sqrt(r2);
+        // Background + subtle atmosphere / drop shadow outside the sphere.
+        vec3 bg;
+        if (uLight < 0.5) {
+          float bgD = length(dpx) / (max(uRes.x, uRes.y) * 0.85);
+          float bgT = clamp((bgD - (uRadius * 0.4) / (max(uRes.x, uRes.y) * 0.85)) / max(0.001, 1.0 - (uRadius * 0.4) / (max(uRes.x, uRes.y) * 0.85)), 0.0, 1.0);
+          bg = mix(vec3(0.0745, 0.0902, 0.1608), vec3(0.0353, 0.0431, 0.0784), bgT);
+          float hT = clamp((r - 0.94) / 0.20, 0.0, 1.0);
+          float halo = (1.0 - hT) * (1.0 - hT) * 0.22 * step(0.94, r);
+          bg = mix(bg, vec3(0.51, 0.58, 0.88), halo);
+        } else {
+          bg = uLightBg;
+          vec2 sd = (dpx + vec2(0.0, uRadius * 0.06)) / uRadius;
+          float sr = length(sd);
+          float sT = clamp((sr - 0.85) / 0.27, 0.0, 1.0);
+          float sh = (1.0 - sT) * (1.0 - sT) * 0.12;
+          bg = mix(bg, vec3(0.059, 0.090, 0.165), sh);
+        }
+        float aa = 1.35 / max(uRadius, 1.0);
+        float sphereMask = 1.0 - smoothstep(1.0 - aa, 1.0 + aa, r);
+        if (sphereMask <= 0.001) {
+          gl_FragColor = vec4(bg, 1.0);
+          return;
+        }
+        float z = sqrt(max(0.0, 1.0 - min(r2, 1.0)));
+        float lam0 = -uRotRad.x;
+        float phi0 = -uRotRad.y;
+        float sp0 = sin(phi0), cp0 = cos(phi0);
+        float sinPhi = clamp(z * sp0 + p.y * cp0, -1.0, 1.0);
+        float cosPhiCosDl = z * cp0 - p.y * sp0;
+        float phi = asin(sinPhi);
+        float dlam = atan(p.x, cosPhiCosDl);
+        float u = fract((lam0 + dlam) / TWO_PI + 0.5);
+        float v = clamp(0.5 - phi / PI, 0.0005, 0.9995);
+        vec3 tex = texture2D(uMap, vec2(u, v)).rgb;
+        // Subtle 3D spherical lighting (top-left key light) + crisp horizon rim.
+        vec3 n = vec3(p.x, p.y, z);
+        vec3 lDir = normalize(vec3(-0.32, 0.34, 0.88));
+        float ndl = max(0.0, dot(n, lDir));
+        float shade = uLight < 0.5 ? (0.80 + 0.26 * ndl) : (0.91 + 0.11 * ndl);
+        vec3 col = tex * shade;
+        // Gentle limb darkening + outer horizon ring.
+        float rim = smoothstep(0.92, 1.0, r);
+        vec3 rimCol = uLight < 0.5 ? vec3(0.569, 0.627, 0.839) : vec3(0.392, 0.455, 0.545);
+        float rimLine = smoothstep(1.0 - aa * 2.4, 1.0 - aa * 0.6, r) * (1.0 - smoothstep(1.0 - aa * 0.4, 1.0 + aa, r));
+        col = mix(col, rimCol, rimLine * (uLight < 0.5 ? 0.38 : 0.42));
+        col = mix(col, mix(col, vec3(0.05, 0.07, 0.13), 0.18), rim * (1.0 - uLight) * 0.6);
+        gl_FragColor = vec4(mix(bg, col, sphereMask), 1.0);
+      }`
+    );
+
+    const starProg = link(
+      `attribute vec3 aPos;
+      attribute float aSize;
+      attribute float aAlpha;
+      attribute vec3 aCol;
+      uniform vec2 uRes;
+      uniform float uRadius;
+      uniform vec2 uRotRad;
+      uniform float uDpr;
+      varying float vAlpha;
+      varying vec3 vCol;
+      void main() {
+        float cyw = cos(uRotRad.x), syw = sin(uRotRad.x);
+        float cp = cos(uRotRad.y), sp = sin(uRotRad.y);
+        float x1 = aPos.x * cyw - aPos.z * syw;
+        float z1 = aPos.x * syw + aPos.z * cyw;
+        float y2 = aPos.y * cp - z1 * sp;
+        float z2 = aPos.y * sp + z1 * cp;
+        if (z2 <= 0.08) {
+          gl_Position = vec4(2.0, 2.0, 0.0, 1.0);
+          gl_PointSize = 0.0;
+          vAlpha = 0.0;
+          return;
+        }
+        float fov = max(uRes.x, uRes.y) * 0.62;
+        vec2 off = vec2((x1 / z2) * fov, (y2 / z2) * fov);
+        if (length(off) < uRadius * 1.01) {
+          gl_Position = vec4(2.0, 2.0, 0.0, 1.0);
+          gl_PointSize = 0.0;
+          vAlpha = 0.0;
+          return;
+        }
+        vec2 ndc = (off / (uRes * 0.5));
+        gl_Position = vec4(ndc, 0.0, 1.0);
+        gl_PointSize = max(1.2, aSize * 2.1 * uDpr);
+        vAlpha = aAlpha * min(1.0, z2 * 1.4);
+        vCol = aCol;
+      }`,
+      `precision mediump float;
+      varying float vAlpha;
+      varying vec3 vCol;
+      void main() {
+        if (vAlpha <= 0.001) discard;
+        vec2 c = gl_PointCoord - vec2(0.5);
+        float d = length(c);
+        float m = 1.0 - smoothstep(0.28, 0.5, d);
+        if (m <= 0.01) discard;
+        gl_FragColor = vec4(vCol, vAlpha * m);
+      }`
+    );
+
+    if (quadProg && starProg) {
+      const quadBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+
+      const starData = new Float32Array(GLOBE_STARS.length * 8);
+      for (let i = 0; i < GLOBE_STARS.length; i++) {
+        const st = GLOBE_STARS[i];
+        const rgb = st.col === '#c8d6ff' ? [0.784, 0.839, 1.0] : st.col === '#ffe8c2' ? [1.0, 0.910, 0.761] : [0.933, 0.949, 1.0];
+        const o = i * 8;
+        starData[o] = st.x; starData[o + 1] = st.y; starData[o + 2] = st.z;
+        starData[o + 3] = st.r; starData[o + 4] = st.a;
+        starData[o + 5] = rgb[0]; starData[o + 6] = rgb[1]; starData[o + 7] = rgb[2];
+      }
+      const starBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, starBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, starData, gl.STATIC_DRAW);
+
+      const maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048;
+      const texW = maxTex >= 4096 ? 4096 : 2048;
+      const texH = texW / 2;
+      const texCanvas = document.createElement('canvas');
+      texCanvas.width = texW; texCanvas.height = texH;
+      const texCtx = texCanvas.getContext('2d');
+      const mapTex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, mapTex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([25, 34, 58, 255]));
+
+      glRes = {
+        quadProg, starProg, quadBuf, starBuf, mapTex, texCanvas, texCtx, texW, texH,
+        qLoc: {
+          aPos: gl.getAttribLocation(quadProg, 'aPos'),
+          uRes: gl.getUniformLocation(quadProg, 'uRes'),
+          uCenter: gl.getUniformLocation(quadProg, 'uCenter'),
+          uRadius: gl.getUniformLocation(quadProg, 'uRadius'),
+          uRotRad: gl.getUniformLocation(quadProg, 'uRotRad'),
+          uLight: gl.getUniformLocation(quadProg, 'uLight'),
+          uLightBg: gl.getUniformLocation(quadProg, 'uLightBg'),
+          uMap: gl.getUniformLocation(quadProg, 'uMap')
+        },
+        sLoc: {
+          aPos: gl.getAttribLocation(starProg, 'aPos'),
+          aSize: gl.getAttribLocation(starProg, 'aSize'),
+          aAlpha: gl.getAttribLocation(starProg, 'aAlpha'),
+          aCol: gl.getAttribLocation(starProg, 'aCol'),
+          uRes: gl.getUniformLocation(starProg, 'uRes'),
+          uRadius: gl.getUniformLocation(starProg, 'uRadius'),
+          uRotRad: gl.getUniformLocation(starProg, 'uRotRad'),
+          uDpr: gl.getUniformLocation(starProg, 'uDpr')
+        }
+      };
+    }
+  }
+
+  function parseCssRgb(cssCol, fallback) {
+    try {
+      const m = String(cssCol || '').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+      if (m) return [+m[1] / 255, +m[2] / 255, +m[3] / 255];
+      const hx = String(cssCol || '').trim().match(/^#([0-9a-f]{6})$/i);
+      if (hx) return [parseInt(hx[1].slice(0, 2), 16) / 255, parseInt(hx[1].slice(2, 4), 16) / 255, parseInt(hx[1].slice(4, 6), 16) / 255];
+    } catch (e) {}
+    return fallback;
+  }
+
+  // Bake Natural Earth land + live choropleth + country borders + graticule ONCE into the equirectangular GPU texture.
+  function rebuildGlobeTexture() {
+    if (!glRes || !gl) return;
+    const { texCtx, texCanvas, texW, texH, mapTex } = glRes;
+    const light = isLightTheme();
+    texCtx.save();
+    texCtx.fillStyle = light ? '#d8e6f1' : '#18213a';
+    texCtx.fillRect(0, 0, texW, texH);
+
+    const eqProj = d3.geoEquirectangular()
+      .scale(texW / (2 * Math.PI))
+      .translate([texW / 2, texH / 2])
+      .precision(0.5);
+    const eqPath = d3.geoPath(eqProj, texCtx);
+
+    // Subtle spherical graticule baked cleanly into the surface texture.
+    texCtx.beginPath();
+    eqPath(graticule);
+    texCtx.strokeStyle = light ? 'rgba(20, 40, 65, 0.085)' : 'rgba(158, 178, 224, 0.09)';
+    texCtx.lineWidth = texW >= 4096 ? 1.5 : 0.9;
+    texCtx.stroke();
+
+    if (countryFeatures) {
+      const { casesByAtlas, maxCases } = state.choro;
+      texCtx.beginPath();
+      eqPath({ type: 'FeatureCollection', features: countryFeatures });
+      texCtx.fillStyle = light ? '#f8fafc' : '#2e3854';
+      texCtx.fill();
+
+      if (maxCases > 0 && casesByAtlas.size > 0) {
+        for (let i = 0; i < countryFeatures.length; i++) {
+          const f = countryFeatures[i];
+          const v = casesByAtlas.get(f.properties && f.properties.name);
+          if (v == null) continue;
+          texCtx.beginPath();
+          eqPath(f);
+          texCtx.fillStyle = choroplethColor(v, maxCases);
+          texCtx.fill();
+        }
+      }
+      if (countryBorders) {
+        texCtx.beginPath();
+        eqPath(countryBorders);
+        texCtx.strokeStyle = light ? '#8a9eb0' : '#657598';
+        texCtx.lineWidth = texW >= 4096 ? 1.85 : 1.05;
+        texCtx.lineJoin = 'round';
+        texCtx.stroke();
+      }
+    }
+    texCtx.restore();
+
+    gl.bindTexture(gl.TEXTURE_2D, mapTex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, texCanvas);
+    state.texDirty = false;
+    state.lastTheme = document.documentElement.getAttribute('data-theme');
+  }
+
+  function syncSize() {
+    const rect = host.getBoundingClientRect();
+    const w = Math.max(120, Math.round(rect.width || host.clientWidth || 960));
+    const h = Math.max(120, Math.round(rect.height || host.clientHeight || 520));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    state.w = w; state.h = h; state.dpr = dpr;
+    state.baseR = Math.max(80, Math.min(w, h) * 0.43);
+    const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+    if (baseCanvas.width !== pw || baseCanvas.height !== ph) {
+      baseCanvas.width = pw; baseCanvas.height = ph;
+    }
+    if (markerCanvas.width !== pw || markerCanvas.height !== ph) {
+      markerCanvas.width = pw; markerCanvas.height = ph;
+    }
+    if (gl) gl.viewport(0, 0, pw, ph);
+    if (proj2d) proj2d.translate([w / 2, h / 2]).scale(state.baseR * state.scaleMul).rotate(state.rot);
+  }
+
+  const idleCbs = [];
+  function flushIdle() {
+    while (idleCbs.length) {
+      const fn = idleCbs.shift();
+      try { fn(); } catch (e) { console.warn('[globe] idle cb failed:', e); }
+    }
+  }
+  function cancelAnims() {
+    const hadAnim = !!state.animRaf;
+    if (state.animRaf) { cancelAnimationFrame(state.animRaf); state.animRaf = 0; }
+    if (state.inertiaRaf) { cancelAnimationFrame(state.inertiaRaf); state.inertiaRaf = 0; }
+    if (hadAnim) setTimeout(flushIdle, 0);
+  }
+
+  function drawGlobeGL() {
+    if (!glRes || !gl) return;
+    const curTheme = document.documentElement.getAttribute('data-theme');
+    if (state.texDirty || state.lastTheme !== curTheme) rebuildGlobeTexture();
+
+    const { w, h, dpr, rot, baseR, scaleMul } = state;
+    const pw = baseCanvas.width, ph = baseCanvas.height;
+    const R = baseR * scaleMul * dpr;
+    const light = isLightTheme();
+    const lightBg = light ? parseCssRgb(col('--color-neutral-900') || '#eef3f8', [0.933, 0.953, 0.973]) : [0, 0, 0];
+
+    gl.disable(gl.BLEND);
+    gl.useProgram(glRes.quadProg);
+    gl.bindBuffer(gl.ARRAY_BUFFER, glRes.quadBuf);
+    gl.enableVertexAttribArray(glRes.qLoc.aPos);
+    gl.vertexAttribPointer(glRes.qLoc.aPos, 2, gl.FLOAT, false, 0, 0);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, glRes.mapTex);
+    gl.uniform1i(glRes.qLoc.uMap, 0);
+    gl.uniform2f(glRes.qLoc.uRes, pw, ph);
+    gl.uniform2f(glRes.qLoc.uCenter, pw * 0.5, ph * 0.5);
+    gl.uniform1f(glRes.qLoc.uRadius, R);
+    gl.uniform2f(glRes.qLoc.uRotRad, rot[0] * DEG2RAD, rot[1] * DEG2RAD);
+    gl.uniform1f(glRes.qLoc.uLight, light ? 1.0 : 0.0);
+    gl.uniform3f(glRes.qLoc.uLightBg, lightBg[0], lightBg[1], lightBg[2]);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+    if (!light) {
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.useProgram(glRes.starProg);
+      gl.bindBuffer(gl.ARRAY_BUFFER, glRes.starBuf);
+      const stride = 32;
+      gl.enableVertexAttribArray(glRes.sLoc.aPos);
+      gl.vertexAttribPointer(glRes.sLoc.aPos, 3, gl.FLOAT, false, stride, 0);
+      gl.enableVertexAttribArray(glRes.sLoc.aSize);
+      gl.vertexAttribPointer(glRes.sLoc.aSize, 1, gl.FLOAT, false, stride, 12);
+      gl.enableVertexAttribArray(glRes.sLoc.aAlpha);
+      gl.vertexAttribPointer(glRes.sLoc.aAlpha, 1, gl.FLOAT, false, stride, 16);
+      gl.enableVertexAttribArray(glRes.sLoc.aCol);
+      gl.vertexAttribPointer(glRes.sLoc.aCol, 3, gl.FLOAT, false, stride, 20);
+      gl.uniform2f(glRes.sLoc.uRes, pw, ph);
+      gl.uniform1f(glRes.sLoc.uRadius, R);
+      gl.uniform2f(glRes.sLoc.uRotRad, rot[0] * DEG2RAD, rot[1] * DEG2RAD);
+      gl.uniform1f(glRes.sLoc.uDpr, dpr);
+      gl.drawArrays(gl.POINTS, 0, GLOBE_STARS.length);
+    }
+  }
+
+  function drawGlobe2DFallback() {
+    if (!ctx2d || !proj2d) return;
+    const { w, h, dpr, rot, baseR, scaleMul } = state;
+    const cx = w / 2, cy = h / 2, R = baseR * scaleMul;
+    const light = isLightTheme();
+    proj2d.translate([cx, cy]).scale(R).rotate(rot);
+
+    ctx2d.save();
+    ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx2d.fillStyle = light ? (col('--color-neutral-900') || '#eef3f8') : '#0b0e1a';
+    ctx2d.fillRect(0, 0, w, h);
+
+    if (!light) {
+      const yaw = rot[0] * DEG2RAD, pitch = rot[1] * DEG2RAD;
+      const cyw = Math.cos(yaw), syw = Math.sin(yaw);
+      const cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const fov = Math.max(w, h) * 0.62;
+      for (let i = 0; i < GLOBE_STARS.length; i++) {
+        const st = GLOBE_STARS[i];
+        const x1 = st.x * cyw - st.z * syw;
+        const z1 = st.x * syw + st.z * cyw;
+        const y2 = st.y * cp - z1 * sp;
+        const z2 = st.y * sp + z1 * cp;
+        if (z2 <= 0.08) continue;
+        const sx = cx + (x1 / z2) * fov, sy = cy - (y2 / z2) * fov;
+        if (sx < -2 || sx > w + 2 || sy < -2 || sy > h + 2) continue;
+        const dx = sx - cx, dy = sy - cy;
+        if (dx * dx + dy * dy < R * R) continue;
+        ctx2d.globalAlpha = st.a * Math.min(1, z2 * 1.4);
+        ctx2d.fillStyle = st.col;
+        const d = st.r * 1.8;
+        ctx2d.fillRect(sx - st.r, sy - st.r, d, d);
+      }
+      ctx2d.globalAlpha = 1;
+    }
+
+    ctx2d.beginPath();
+    ctx2d.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx2d.fillStyle = light ? '#dce8f2' : '#161f38';
+    ctx2d.fill();
+
+    ctx2d.save();
+    ctx2d.beginPath();
+    ctx2d.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx2d.clip();
+    ctx2d.beginPath();
+    cPath2d(graticule);
+    ctx2d.strokeStyle = light ? 'rgba(20, 40, 65, 0.08)' : 'rgba(158, 178, 224, 0.085)';
+    ctx2d.lineWidth = 0.65;
+    ctx2d.stroke();
+    if (countryFeatures) {
+      const { casesByAtlas, maxCases } = state.choro;
+      ctx2d.beginPath();
+      cPath2d({ type: 'FeatureCollection', features: countryFeatures });
+      ctx2d.fillStyle = light ? '#f8fafc' : '#2e3752';
+      ctx2d.fill();
+      if (maxCases > 0 && casesByAtlas.size > 0) {
+        for (let i = 0; i < countryFeatures.length; i++) {
+          const f = countryFeatures[i];
+          const v = casesByAtlas.get(f.properties && f.properties.name);
+          if (v == null) continue;
+          ctx2d.beginPath();
+          cPath2d(f);
+          ctx2d.fillStyle = choroplethColor(v, maxCases);
+          ctx2d.fill();
+        }
+      }
+      if (countryBorders) {
+        ctx2d.beginPath();
+        cPath2d(countryBorders);
+        ctx2d.strokeStyle = light ? '#8a9eb0' : '#637293';
+        ctx2d.lineWidth = 0.75;
+        ctx2d.stroke();
+      }
+    }
+    ctx2d.restore();
+
+    ctx2d.beginPath();
+    ctx2d.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx2d.strokeStyle = light ? 'rgba(100, 116, 139, 0.42)' : 'rgba(145, 160, 214, 0.34)';
+    ctx2d.lineWidth = 1.1;
+    ctx2d.stroke();
+    ctx2d.restore();
+  }
+
+  // Hemispheric back-face-culled, painter-ordered Canvas marker renderer (0 DOM mutations/frame).
+  function drawMarkers() {
+    const { w, h, dpr, rot, baseR, scaleMul, evList, uvList, hoverHit } = state;
+    const cx = w / 2, cy = h / 2, R = baseR * scaleMul;
+    const lam0 = -rot[0] * DEG2RAD, phi0 = -rot[1] * DEG2RAD;
+    const sinP0 = Math.sin(phi0), cosP0 = Math.cos(phi0);
+    const hitList = [];
+
+    mCtx.save();
+    mCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    mCtx.clearRect(0, 0, w, h);
+
+    // Layer 1 (lower): unvetted raw-article triangles, culled to the visible front hemisphere.
+    for (let i = 0; i < uvList.length; i++) {
+      const u = uvList[i];
+      const dl = u._lonRad - lam0;
+      const cosDl = Math.cos(dl);
+      const z = sinP0 * u._sinLat + cosP0 * u._cosLat * cosDl;
+      if (z <= 0.01) continue;
+      const x = u._cosLat * Math.sin(dl);
+      const y = cosP0 * u._sinLat - sinP0 * u._cosLat * cosDl;
+      const sx = cx + x * R + u._fx;
+      const sy = cy - y * R + u._fy;
+      if (sx < -24 || sx > w + 24 || sy < -24 || sy > h + 24) continue;
+      const f = z < 0.18 ? Math.max(0.08, z / 0.18) : 1;
+      const s = u._s;
+      const isHi = hoverHit && hoverHit.type === 'uv' && hoverHit.d === u;
+      mCtx.globalAlpha = 0.9 * f;
+      mCtx.strokeStyle = u._stroke;
+      mCtx.lineWidth = isHi ? 2.3 : 1.55;
+      mCtx.beginPath();
+      mCtx.moveTo(sx - s, sy - s * 0.65);
+      mCtx.lineTo(sx + s, sy - s * 0.65);
+      mCtx.lineTo(sx, sy + s * 1.05);
+      mCtx.closePath();
+      mCtx.stroke();
+      hitList.push({ type: 'uv', d: u, sx, sy, hitR: Math.max(12, s + 5), z });
+    }
+
+    // Layer 2 (upper): vetted event circles, pre-sorted large-to-small so smaller pins sit cleanly on top.
+    const warnCol = col('--warn') || '#e0b361';
+    const accentHi = col('--color-accent-300') || '#a99ef0';
+    for (let i = 0; i < evList.length; i++) {
+      const m = evList[i];
+      const dl = m._lonRad - lam0;
+      const cosDl = Math.cos(dl);
+      const z = sinP0 * m._sinLat + cosP0 * m._cosLat * cosDl;
+      if (z <= 0.01) continue;
+      const x = m._cosLat * Math.sin(dl);
+      const y = cosP0 * m._sinLat - sinP0 * m._cosLat * cosDl;
+      const sx = cx + x * R + m._fx;
+      const sy = cy - y * R + m._fy;
+      if (sx < -32 || sx > w + 32 || sy < -32 || sy > h + 32) continue;
+      const f = z < 0.18 ? Math.max(0.08, z / 0.18) : 1;
+      const baseOp = highlightedCountry && m.country !== highlightedCountry ? 0.28 : 1;
+      const op = baseOp * f;
+      const r = m._r;
+      const isHi = (hoverHit && hoverHit.type === 'ev' && hoverHit.d === m) || (m.reportIdx === selectedIdx && highlightedCountry === m.country);
+
+      if (m._hasDev) {
+        mCtx.globalAlpha = 0.95 * op;
+        mCtx.strokeStyle = warnCol;
+        mCtx.lineWidth = 1.5;
+        mCtx.beginPath();
+        mCtx.arc(sx, sy, r + 3.2, 0, Math.PI * 2);
+        mCtx.stroke();
+      }
+      if (m._highRisk) {
+        mCtx.globalAlpha = 0.22 * op;
+        mCtx.fillStyle = m._fill;
+        mCtx.beginPath();
+        mCtx.arc(sx, sy, r + 5.2, 0, Math.PI * 2);
+        mCtx.fill();
+      }
+      mCtx.globalAlpha = m._fillOp * op;
+      mCtx.fillStyle = m._fill;
+      mCtx.beginPath();
+      mCtx.arc(sx, sy, r, 0, Math.PI * 2);
+      mCtx.fill();
+
+      mCtx.globalAlpha = op;
+      mCtx.strokeStyle = isHi ? accentHi : m._stroke;
+      mCtx.lineWidth = isHi ? Math.max(2.4, m._strokeW + 0.8) : m._strokeW;
+      mCtx.beginPath();
+      mCtx.arc(sx, sy, r, 0, Math.PI * 2);
+      mCtx.stroke();
+
+      hitList.push({ type: 'ev', d: m, sx, sy, hitR: Math.max(13, r * 1.5), z });
+    }
+
+    mCtx.restore();
+    state.hitList = hitList;
+  }
+
+  function drawFrame() {
+    state.raf = 0;
+    if (glRes) drawGlobeGL();
+    else drawGlobe2DFallback();
+    drawMarkers();
+  }
+
+  function scheduleDraw() {
+    if (!state.raf) state.raf = requestAnimationFrame(drawFrame);
+  }
+
+  function refreshMarkers() {
+    state.choro = globeChoroplethData();
+    state.texDirty = true;
+
+    const light = isLightTheme();
+    const mHalo = light ? col('--color-surface') : col('--color-neutral-100');
+    const subStroke = light ? col('--color-surface') : col('--color-neutral-400');
+
+    const evItems = (currentMarkers || []).filter(m => m.lonlat);
+    const gPX = globeScatter(evItems, m => Math.max(8, Math.min(36, markerR(m) * 1.55)));
+    const evList = evItems.map(m => {
+      const o = gPX.get(m) || [0, 0];
+      const lat = m.lonlat[1] * DEG2RAD;
+      const r = Math.max(4.5, Math.min(20, markerR(m) * 0.95));
+      const rep = (m.reportIdx != null && typeof reports !== 'undefined') ? reports[m.reportIdx] : null;
+      m._lonRad = m.lonlat[0] * DEG2RAD;
+      m._cosLat = Math.cos(lat);
+      m._sinLat = Math.sin(lat);
+      m._fx = o[0]; m._fy = o[1];
+      m._r = r;
+      m._fill = sevColor(m.risk || 1);
+      m._fillOp = m.scope === 'national' ? 0.88 : 0.56;
+      m._stroke = m.scope === 'national' ? mHalo : subStroke;
+      m._strokeW = m.scope === 'national' ? 2 : 1;
+      m._hasDev = hasDevelopments(rep);
+      m._highRisk = (m.risk || 0) >= 8;
+      return m;
+    });
+    // Painter's order: draw large circles first, smaller & higher-risk pins on top so nothing gets buried.
+    evList.sort((a, b) => (b._r - a._r) || ((a.risk || 0) - (b.risk || 0)));
+    state.evList = evList;
+
+    const uvAccent = col('--color-accent-300') || '#a99ef0';
+    const uvFresh = col('--warn') || '#e0b361';
+    const uvClusters = showUnvettedRaw ? buildUnvettedClusters() : [];
+    const guvPX = globeScatter(uvClusters, d => Math.max(12, Math.min(26, 12 + d.count * 1.4)));
+    state.uvList = uvClusters.map(u => {
+      const o = guvPX.get(u) || [0, 0];
+      const lat = u.lonlat[1] * DEG2RAD;
+      u._lonRad = u.lonlat[0] * DEG2RAD;
+      u._cosLat = Math.cos(lat);
+      u._sinLat = Math.sin(lat);
+      u._fx = o[0]; u._fy = o[1];
+      u._s = Math.max(5.5, Math.min(12.5, 5.5 + u.count * 0.7));
+      u._stroke = uvIsFresh(u) ? uvFresh : uvAccent;
+      return u;
+    });
+
+    state.hoverHit = null;
+    state.focusIdx = -1;
+    state.touchArmed = null;
+    scheduleDraw();
+  }
+
+  // Reverse painter's order hit-test: topmost visually drawn marker always wins.
+  function hitTest(clientX, clientY) {
+    const rect = markerCanvas.getBoundingClientRect();
+    const mx = clientX - rect.left, my = clientY - rect.top;
+    let best = null, bestD2 = Infinity;
+    // Check vetted events first (top layer), then unvetted triangles (bottom layer).
+    for (let pass = 0; pass < 2; pass++) {
+      const want = pass === 0 ? 'ev' : 'uv';
+      for (let i = state.hitList.length - 1; i >= 0; i--) {
+        const h = state.hitList[i];
+        if (h.type !== want) continue;
+        const dx = mx - h.sx, dy = my - h.sy;
+        const d2 = dx * dx + dy * dy;
+        if (d2 <= h.hitR * h.hitR && d2 < bestD2) {
+          best = h; bestD2 = d2;
+        }
+      }
+      if (best) return best;
+    }
+    return null;
+  }
+
+  function animateTo(targetRot, targetMul, duration) {
+    cancelAnims();
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const clampedMul = Math.max(state.minScale, Math.min(state.maxScale, targetMul));
+    if (reduced || !duration) {
+      state.rot = targetRot.slice();
+      state.scaleMul = clampedMul;
+      drawFrame();
+      flushIdle();
+      return;
+    }
+    const r0 = state.rot.slice(), m0 = state.scaleMul;
+    let dLon = ((targetRot[0] - r0[0] + 540) % 360) - 180;
+    const dLat = targetRot[1] - r0[1];
+    const t0 = performance.now();
+    const step = (now) => {
+      const u = Math.min(1, (now - t0) / duration);
+      const e = 1 - Math.pow(1 - u, 3);
+      state.rot = [((r0[0] + dLon * e + 540) % 360) - 180, Math.max(-85, Math.min(85, r0[1] + dLat * e)), 0];
+      state.scaleMul = m0 + (clampedMul - m0) * e;
+      drawFrame();
+      if (u < 1) state.animRaf = requestAnimationFrame(step);
+      else { state.animRaf = 0; flushIdle(); }
+    };
+    state.animRaf = requestAnimationFrame(step);
+  }
+
+  // Smooth drag-to-spin with velocity inertia (mouse + 1-finger touch).
+  let lastT = 0, downPos = null;
+  const drag = d3.drag()
+    .clickDistance(5)
+    .filter((event) => !event.touches || event.touches.length === 1)
+    .on('start', (event) => {
+      cancelAnims();
+      state.dragging = false;
+      state.vel = [0, 0];
+      downPos = [event.x, event.y];
+      lastT = performance.now();
+      markerCanvas.style.cursor = 'grabbing';
+    })
+    .on('drag', (event) => {
+      if (!event.dx && !event.dy) return;
+      if (!state.dragging && downPos && Math.hypot(event.x - downPos[0], event.y - downPos[1]) < 3) return;
+      state.dragging = true;
+      state.touchArmed = null;
+      hideTooltip();
+      const sens = 75 / (state.baseR * state.scaleMul);
+      const dLon = event.dx * sens, dLat = -event.dy * sens;
+      state.rot[0] = ((state.rot[0] + dLon + 540) % 360) - 180;
+      state.rot[1] = Math.max(-85, Math.min(85, state.rot[1] + dLat));
+      const now = performance.now(), dt = Math.max(8, now - lastT);
+      state.vel = [dLon / dt * 16, dLat / dt * 16];
+      lastT = now;
+      scheduleDraw();
+    })
+    .on('end', () => {
+      markerCanvas.style.cursor = state.hoverHit ? 'pointer' : 'grab';
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const speed = Math.hypot(state.vel[0], state.vel[1]);
+      if (state.dragging && !reduced && speed > 0.15) {
+        const coast = () => {
+          state.vel[0] *= 0.91;
+          state.vel[1] *= 0.91;
+          state.rot[0] = ((state.rot[0] + state.vel[0] + 540) % 360) - 180;
+          state.rot[1] = Math.max(-85, Math.min(85, state.rot[1] + state.vel[1]));
+          drawFrame();
+          if (Math.hypot(state.vel[0], state.vel[1]) > 0.04) state.inertiaRaf = requestAnimationFrame(coast);
+          else state.inertiaRaf = 0;
+        };
+        state.inertiaRaf = requestAnimationFrame(coast);
+      }
+      setTimeout(() => { state.dragging = false; }, 0);
+    });
+  d3.select(markerCanvas).call(drag);
+
+  // Hover tooltips & cursor feedback on the marker canvas.
+  markerCanvas.addEventListener('pointermove', (e) => {
+    if (state.dragging || e.pointerType === 'touch') return;
+    const hit = hitTest(e.clientX, e.clientY);
+    const prev = state.hoverHit;
+    if (hit !== prev && (!hit || !prev || hit.d !== prev.d || hit.type !== prev.type)) {
+      state.hoverHit = hit;
+      markerCanvas.style.cursor = hit ? 'pointer' : 'grab';
+      scheduleDraw();
+    }
+    if (hit) {
+      showTooltip(e, hit.type === 'ev' ? tooltipHTML(hit.d) : unvettedTooltipHTML(hit.d));
+    } else {
+      hideTooltip();
+    }
   });
-  // Third-glyph layer on the globe — mirrors the flat map's unvetted raw-article clusters.
-  // Anchored at the true centroid with a pixel-scattered triangle; z-index 1 keeps
-  // event markers (z2) above.
-  const uvClusters = showUnvettedRaw ? buildUnvettedClusters() : [];
-  const guvPX = globeScatter(uvClusters, d => Math.max(14, Math.min(30, 14 + d.count * 1.6)));
-  uvClusters.forEach(d => {
-    // Hollow downward-triangle glyph rendered as inline SVG so it matches the flat-map shape.
-    const size = Math.max(14, Math.min(30, 14 + d.count * 1.6));
-    const o = guvPX.get(d) || [0, 0];
-    const el = document.createElement('div');
-    el.style.cssText = `width:0;height:0;overflow:visible;z-index:1`;
-    // Transparent (not none) fill + pointer-events:all so the whole triangle is the hit area, not just its outline.
-    el.innerHTML = `<div style="width:${size}px;height:${size}px;cursor:pointer;pointer-events:auto;transform:translate(calc(-50% + ${o[0].toFixed(1)}px),calc(-50% + ${o[1].toFixed(1)}px))"><svg viewBox="0 0 20 20" width="${size}" height="${size}" style="overflow:visible;display:block;pointer-events:all"><path d="M2 5 L18 5 L10 17 Z" fill="transparent" pointer-events="all" style="stroke:${uvStroke(d)}" stroke-width="1.5" opacity="0.9"></path></svg></div>`;
-    const popup = new maplibregl.Popup({ offset:10, closeButton:false, className:'globe-pop', maxWidth:'280px' }).setHTML(unvettedTooltipHTML(d));
-    const mk = new maplibregl.Marker({ element:el }).setLngLat(d.lonlat).setPopup(popup).addTo(globe);
-    bindGlobeTip(el, mk, popup, () => unvettedTooltipHTML(d));
-    el.addEventListener('click', (ev) => { ev.stopPropagation(); popup.remove(); forceHideChartTip(); openUnvettedCluster(d); });
-    globeMarkers.push(mk);
+  markerCanvas.addEventListener('pointerleave', () => {
+    if (state.hoverHit) { state.hoverHit = null; scheduleDraw(); }
+    markerCanvas.style.cursor = 'grab';
+    hideTooltip();
   });
+
+  // Click / touch tap-to-peek activation on markers.
+  let lastPointerType = 'mouse';
+  markerCanvas.addEventListener('pointerdown', (e) => { lastPointerType = e.pointerType || 'mouse'; }, { passive: true });
+  markerCanvas.addEventListener('click', (e) => {
+    if (state.dragging) return;
+    const hit = hitTest(e.clientX, e.clientY);
+    if (!hit) { state.touchArmed = null; hideTooltip(); return; }
+    if (lastPointerType === 'touch' && (!state.touchArmed || state.touchArmed.d !== hit.d || state.touchArmed.type !== hit.type)) {
+      state.touchArmed = hit;
+      state.hoverHit = hit;
+      scheduleDraw();
+      showTooltip(e, hit.type === 'ev' ? tooltipHTML(hit.d) : unvettedTooltipHTML(hit.d));
+      return;
+    }
+    state.touchArmed = null;
+    hideTooltip();
+    if (hit.type === 'ev') {
+      if (typeof focusEvent === 'function') focusEvent(hit.d.reportIdx);
+      else globe.flyTo(hit.d.lonlat, 2.35, 700);
+    } else {
+      openUnvettedCluster(hit.d);
+    }
+  });
+
+  // Keyboard accessibility: spin with arrows, zoom with +/-, cycle visible events with N/P, open with Enter/Space.
+  markerCanvas.addEventListener('keydown', (e) => {
+    const step = 12 / state.scaleMul;
+    if (e.key === 'ArrowLeft') { e.preventDefault(); cancelAnims(); state.rot[0] = ((state.rot[0] + step + 540) % 360) - 180; scheduleDraw(); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); cancelAnims(); state.rot[0] = ((state.rot[0] - step + 540) % 360) - 180; scheduleDraw(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); cancelAnims(); state.rot[1] = Math.max(-85, Math.min(85, state.rot[1] - step)); scheduleDraw(); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); cancelAnims(); state.rot[1] = Math.max(-85, Math.min(85, state.rot[1] + step)); scheduleDraw(); }
+    else if (e.key === '+' || e.key === '=') { e.preventDefault(); globe.zoomBy(1.35, 200); }
+    else if (e.key === '-' || e.key === '_') { e.preventDefault(); globe.zoomBy(1 / 1.35, 200); }
+    else if (e.key === 'n' || e.key === 'N' || e.key === 'p' || e.key === 'P') {
+      const evHits = state.hitList.filter(h => h.type === 'ev');
+      if (!evHits.length) return;
+      e.preventDefault();
+      state.focusIdx = (state.focusIdx + (e.key.toLowerCase() === 'n' ? 1 : -1) + evHits.length) % evHits.length;
+      const h = evHits[state.focusIdx];
+      state.hoverHit = h;
+      scheduleDraw();
+      const rect = markerCanvas.getBoundingClientRect();
+      showTooltip({ clientX: rect.left + h.sx, clientY: rect.top + h.sy }, tooltipHTML(h.d));
+    } else if ((e.key === 'Enter' || e.key === ' ') && state.hoverHit) {
+      e.preventDefault();
+      const h = state.hoverHit;
+      hideTooltip();
+      if (h.type === 'ev' && typeof focusEvent === 'function') focusEvent(h.d.reportIdx);
+      else if (h.type === 'uv') openUnvettedCluster(h.d);
+    }
+  });
+  markerCanvas.addEventListener('blur', () => {
+    if (state.hoverHit) { state.hoverHit = null; scheduleDraw(); }
+    hideTooltip();
+  });
+
+  // Wheel zoom.
+  markerCanvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    cancelAnims();
+    const factor = Math.pow(1.0018, -e.deltaY);
+    state.scaleMul = Math.max(state.minScale, Math.min(state.maxScale, state.scaleMul * factor));
+    scheduleDraw();
+  }, { passive: false });
+
+  // Two-finger pinch-to-zoom on touch screens.
+  let pinchDist = 0, pinchScale = 1;
+  markerCanvas.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 2) {
+      cancelAnims();
+      pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      pinchScale = state.scaleMul;
+    }
+  }, { passive: true });
+  markerCanvas.addEventListener('touchmove', (e) => {
+    if (e.touches.length === 2 && pinchDist > 0) {
+      e.preventDefault();
+      const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      state.scaleMul = Math.max(state.minScale, Math.min(state.maxScale, pinchScale * (d / pinchDist)));
+      scheduleDraw();
+    }
+  }, { passive: false });
+  markerCanvas.addEventListener('touchend', () => { pinchDist = 0; }, { passive: true });
+
+  globe = {
+    resize() { syncSize(); scheduleDraw(); },
+    render: scheduleDraw,
+    refreshMarkers,
+    flyTo(lonlat, targetMul = 2.35, duration = 750) {
+      if (!lonlat) return;
+      animateTo([-lonlat[0], -lonlat[1], 0], targetMul, duration);
+    },
+    zoomBy(factor, duration = 240) {
+      animateTo(state.rot, state.scaleMul * factor, duration);
+    },
+    reset(duration = 450) {
+      animateTo([-18, -12, 0], 1.0, duration);
+    },
+    whenIdle(fn) {
+      if (state.animRaf) idleCbs.push(fn);
+      else fn();
+    },
+    isWebGL() { return !!glRes; },
+    getHitList() { return state.hitList; },
+    getState() { return { rot: state.rot.slice(), scaleMul: state.scaleMul }; }
+  };
+
+  syncSize();
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => { if (host.style.display !== 'none') globe.resize(); }).observe(host);
+  }
+  window.addEventListener('resize', () => { if (host.style.display !== 'none') globe.resize(); });
+
+  if (!countryFeatures) {
+    loadWorldGeometry().then(() => { globe.refreshMarkers(); globe.render(); })
+      .catch(error => console.warn('[globe] local geometry unavailable:', error.message));
+  } else {
+    globe.refreshMarkers();
+  }
 }
-function syncGlobeIfActive() { if (globe && document.getElementById('globeMap').style.display !== 'none') addGlobeMarkers(); }
+
+function addGlobeMarkers() { if (globe) globe.refreshMarkers(); }
+function syncGlobeIfActive() { if (globe && document.getElementById('globeMap').style.display !== 'none') globe.refreshMarkers(); }
+
 document.getElementById('mapViewSeg').addEventListener('click', (e) => {
   const btn = e.target.closest('.seg-opt'); if (!btn) return;
   const view = btn.dataset.view;
@@ -4049,15 +5100,12 @@ document.getElementById('mapViewSeg').addEventListener('click', (e) => {
   document.getElementById('mapSvg').style.display = flat ? '' : 'none';
   document.getElementById('globeMap').style.display = globeV ? 'block' : 'none';
   const tlw = document.getElementById('timelineWrap'); if (tlw) tlw.style.display = timeline ? 'block' : 'none';
-  const zcEl = document.querySelector('.zoom-controls'); if (zcEl) zcEl.style.display = flat ? '' : 'none';
-  const mhEl = document.querySelector('.map-hint'); if (mhEl) mhEl.style.display = flat ? '' : 'none';
-  document.getElementById('satToggle').style.display = globeV ? '' : 'none';
-  if (!globeV && globeSat) {
-    globeSat = false;
-    updateSatelliteButton();
-    syncGlobeTheme();
+  const zcEl = document.querySelector('.zoom-controls'); if (zcEl) zcEl.style.display = timeline ? 'none' : '';
+  const mhEl = document.querySelector('.map-hint');
+  if (mhEl) {
+    mhEl.style.display = timeline ? 'none' : '';
+    mhEl.textContent = globeV ? 'Drag to spin · scroll to zoom · click an event to open its brief' : 'Scroll to zoom · drag to pan · click an event to open its brief';
   }
-  document.getElementById('globeStatus').textContent = '';
   // Timeline is proportioned by articles by default; flat/globe markers by risk score.
   // Switching views auto-selects the matching weight so the intent stays obvious.
   if (timeline) setMapMode('articles', false);
@@ -4072,16 +5120,9 @@ document.getElementById('mapViewSeg').addEventListener('click', (e) => {
   const sl = document.getElementById('mapSizeLabel');
   if (sl) sl.textContent = timeline ? ('height ∝ ' + (mapMode === 'articles' ? 'articles' : 'score')) : ('size ∝ ' + (mapMode === 'cases' ? 'cases' : mapMode === 'deaths' ? 'deaths' : mapMode === 'articles' ? 'articles' : 'score'));
   document.getElementById('mapMetricSeg')?.setAttribute('title', timeline ? 'Reproportion timeline ridges: summed sublocation risk · unique articles (cases/deaths deprecated)' : 'Size markers by risk score · cases · deaths · unique articles');
-  if (globeV) { initGlobe(); if (globe) { globe.resize(); addGlobeMarkers(); } }
+  if (globeV) { initGlobe(); if (globe) { globe.resize(); globe.refreshMarkers(); } }
   if (!timeline) renderMap();
   if (timeline) { if (typeof ensureRawArticles === 'function' && rawArticlesState === 'idle') ensureRawArticles(); renderTimeline(); }
-});
-document.getElementById('satToggle').addEventListener('click', () => {
-  if (!globe || !window.dashboardTermsAcknowledged) return;
-  globeSat = !globeSat;
-  document.getElementById('globeStatus').textContent = '';
-  updateSatelliteButton();
-  globe.setStyle(globeStyle(globeSat));
 });
 
 // --- Timeline (ridgeline) view: top-5 pathogens over the last 14 days ---
@@ -5394,25 +6435,34 @@ function forecastDeathLoad(pathogen) {
   });
   return best;
 }
+let _ddpCache = { key: null, val: null };
 function dataDepthPathogen() {
   if (!allRows.length) return null;
+  const k = [dataEpoch(), activeSpecies, screenState, activeRegion, locationQuery, activePathoGroup, activeInvestigatorGroup, allRows.length, forecastIndex.size].join('|');
+  if (_ddpCache.key === k) return _ddpCache.val;
   const present = new Set(displayRecords().filter(recordInPriorityScope).map(r => r.pathogenRaw));
   const sumVettings = new Map();
-  viewRows().forEach(r => {
-    if (r.outlier !== 'False' || !r.pathogen) return;
+  const rows = viewRows();
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    if (r.outlier !== 'False' || !r.pathogen) continue;
     const p = r.pathogen;
-    if (!present.has(p)) return;
+    if (!present.has(p)) continue;
     sumVettings.set(p, (sumVettings.get(p) || 0) + (+r.n_sources || 1));
-  });
+  }
   const cands = [];
   sumVettings.forEach((sum, p) => {
     const load = forecastDeathLoad(p);
     const score = load * Math.sqrt(sum);
     cands.push({ p, load, sum, score });
   });
-  if (!cands.length) return null;
-  cands.sort((a,b) => priorityTier(b.p) - priorityTier(a.p) || b.score - a.score || b.load - a.load || b.sum - a.sum);
-  return cands[0].p;
+  let res = null;
+  if (cands.length) {
+    cands.sort((a,b) => priorityTier(b.p) - priorityTier(a.p) || b.score - a.score || b.load - a.load || b.sum - a.sum);
+    res = cands[0].p;
+  }
+  _ddpCache = { key: k, val: res };
+  return res;
 }
 function refreshDefaultPathogen() {
   if (userChangedPathogen) return;
@@ -5833,11 +6883,29 @@ function docFromRows(rows) {
   let tier; if (vettings>=15 && days>=5) tier=2; else if (vettings<=4 || days<=2) tier=0; else tier=1;
   return { tier, label:['Sparse / developing','Less documented','Well documented'][tier], vettings, days };
 }
+let _docCacheKey = null, _eventDocCache = new Map(), _locDocCache = new Map();
+function _docKey() { return _vrKey() + '|' + (rawArticles ? rawArticles.length : 0); }
 function eventDocumentation(pathogen, country) {
-  return docFromRows(vrRowsPC(pathogen, country).filter(r=>(r.measure==='confirmed_cases'||r.measure==='confirmed_deaths') && r.outlier==='False'));
+  const dk = _docKey();
+  if (_docCacheKey !== dk) { _docCacheKey = dk; _eventDocCache.clear(); _locDocCache.clear(); }
+  const k = pathogen + '||' + (country || '');
+  let hit = _eventDocCache.get(k);
+  if (!hit) {
+    hit = docFromRows(vrRowsPC(pathogen, country).filter(r=>(r.measure==='confirmed_cases'||r.measure==='confirmed_deaths') && r.outlier==='False'));
+    _eventDocCache.set(k, hit);
+  }
+  return hit;
 }
 function locDocumentation(pathogen, loc) {
-  return docFromRows(vrRowsPL(pathogen, loc).filter(r=>(r.measure==='confirmed_cases'||r.measure==='confirmed_deaths') && r.outlier==='False'));
+  const dk = _docKey();
+  if (_docCacheKey !== dk) { _docCacheKey = dk; _eventDocCache.clear(); _locDocCache.clear(); }
+  const k = pathogen + '||' + (loc || '');
+  let hit = _locDocCache.get(k);
+  if (!hit) {
+    hit = docFromRows(vrRowsPL(pathogen, loc).filter(r=>(r.measure==='confirmed_cases'||r.measure==='confirmed_deaths') && r.outlier==='False'));
+    _locDocCache.set(k, hit);
+  }
+  return hit;
 }
 const DOC_CLASS = ['doc-sparse','doc-less','doc-well'];
 // Sheet cells arrive as pandas exports, so empty values surface as the string "nan".
@@ -6001,7 +7069,7 @@ function refreshPathogenSelector() {
   const avail = availablePathogenRaws();
   if (!avail.length) {
     // No pathogen matches the current filters — keep only "All pathogens" and fall back.
-    if (!isAll()) { selectedPathogen = ALL; userChangedPathogen = false; resetDrilldowns(); }
+    if (!isAll()) { selectedPathogen = ALL; userChangedPathogen = false; resetDrilldowns(true); }
     sel.innerHTML = `<option value="${ALL}" selected>All pathogens</option>`;
     sel.disabled = false;
     sel.title = 'No pathogen matches the current region/location/host filters';
@@ -6010,7 +7078,7 @@ function refreshPathogenSelector() {
   sel.disabled = false;
   sel.removeAttribute('title');
   const ordered = [...avail].sort((a,b) => (priorityTier(b) - priorityTier(a)) || a.localeCompare(b, undefined, {sensitivity:'base'}));
-  if (!isAll() && !ordered.includes(selectedPathogen)) { selectedPathogen = ALL; userChangedPathogen = false; resetDrilldowns(); }
+  if (!isAll() && !ordered.includes(selectedPathogen)) { selectedPathogen = ALL; userChangedPathogen = false; resetDrilldowns(true); }
   if (!userChangedPathogen) {
     const def = dataDepthPathogen() || computeDefaultPathogen();
     if (def && ordered.includes(def)) defaultPathogen = def;
@@ -6071,18 +7139,16 @@ document.getElementById('disease').addEventListener('change', (e) => {
   highlightSubLoc = null;
   // A drill-down belongs to the pathogen it was opened from; carrying it across a change
   // left the plots, the event list and the figures table showing the previous strain's scope.
-  resetDrilldowns();
-  renderStats();
-  renderTrendSection();
-  renderTable();
-  renderMap();
+  resetDrilldowns(true);
   // Refresh the event reports panel + AI brief too, keeping a selection that matches the
   // newly selected pathogen (the brief must never show the previous strain's report).
-  renderEventList();
   const visEvents = visibleReports();
   // A pathogen pick is pathogen-level: the brief moves to that pathogen's top event, but no country
   // drill-down is added (selectEvent would silently set a Subnational <country> filter).
-  if (visEvents.length && !visEvents.some(({i}) => i === selectedIdx)) { selectedIdx = visEvents[0].i; evidenceExpanded = false; renderEventList(); renderBrief(); }
+  if (visEvents.length && !visEvents.some(({i}) => i === selectedIdx)) { selectedIdx = visEvents[0].i; evidenceExpanded = false; }
+  renderEventList();
+  syncMapResetBtn();
+  scheduleSelectRender(true);
   if (selectedPathogen !== ALL) { const t = topRiskSizeMarker(); if (t) flyToLonlat(t.lonlat); } else { flyToFilteredMarkers(); }
   if (!suppressPathogenAutoJump && selectedPathogen !== ALL) navigateToBestPathogenData(selectedPathogen);
   if (!tlApplying) tlCancelPending();   // a user pick overrides a pending timeline-driven one
@@ -7720,15 +8786,17 @@ function syncMapResetBtn() {
   }
 }
 function resetAllFilters() {
+  clearTimeout(_searchDebounceT);
+  _queryEmpty = false;
   if (typeof activePathoGroup !== 'undefined') activePathoGroup = 'All';
   if (typeof activeInvestigatorGroup !== 'undefined') activeInvestigatorGroup = 'All';
   activeSpecies = ALL_SPECIES; activeRegion = 'All regions'; locationQuery = '';
   const setV = (id, v) => { const el = document.getElementById(id); if (el && [...(el.options || [])].some(o => o.value === v || o.text === v)) el.value = v; else if (el && el.tagName === 'INPUT') el.value = v; };
   setV('pathoGroup', 'All'); setV('investigatorGroup', 'All'); setV('species', ALL_SPECIES); setV('search', '');
-  if (typeof resetDrilldowns === 'function') resetDrilldowns();
+  reportFilter = null; highlightedCountry = null; highlightSubLoc = null; showSubnational = false;
+  selectedPathogen = ALL; userChangedPathogen = false;
   refreshPathogenSelector();
   resetFilters();
-  if (typeof applyEmptyQueryState === 'function') applyEmptyQueryState();
   tlCancelPending();
   const tlw = document.getElementById('timelineWrap'); if (tlw && tlw.style.display !== 'none') renderTimeline();
   syncMapResetBtn();
@@ -7750,11 +8818,48 @@ function resetFilters() {
   if (sel && [...sel.options].some(o => o.value === ALL)) sel.value = ALL;
   syncMapResetBtn();
   const vis = visibleReports();
-  if (vis.length && !vis.some(({i}) => i === selectedIdx)) selectEvent(vis[0].i);
-  else { renderEventList(); scheduleSelectRender(); }
+  if (vis.length && !vis.some(({i}) => i === selectedIdx)) {
+    selectedIdx = vis[0].i;
+    evidenceExpanded = false;
+  }
+  renderEventList();
+  scheduleSelectRender(true);
   flyToFilteredMarkers();
 }
+let _eventListDelegated = false;
+function ensureEventListDelegation() {
+  if (_eventListDelegated || !eventListEl) return;
+  _eventListDelegated = true;
+  eventListEl.addEventListener('click', (e) => {
+    if (e.target.closest('#resetFilters')) { resetAllFilters(); return; }
+    if (e.target.closest('a, .sp-ring-trigger')) return;
+    const item = e.target.closest('.event-item');
+    if (item) selectEvent(+item.dataset.idx);
+  });
+  eventListEl.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const item = e.target.closest('.event-item');
+    if (!item) return;
+    e.preventDefault();
+    selectEvent(+item.dataset.idx);
+  });
+  let hiIdx = -1;
+  eventListEl.addEventListener('mouseover', (e) => {
+    if (!mapGroup || isGlobeViewActive()) return;
+    const item = e.target.closest('.event-item');
+    const idx = item ? +item.dataset.idx : -1;
+    if (idx === hiIdx) return;
+    hiIdx = idx;
+    mapGroup.selectAll('g.marker-g').classed('marker-hi', d => idx >= 0 && d.reportIdx === idx);
+  });
+  eventListEl.addEventListener('mouseleave', () => {
+    if (hiIdx < 0) return;
+    hiIdx = -1;
+    if (mapGroup && !isGlobeViewActive()) mapGroup.selectAll('g.marker-g').classed('marker-hi', false);
+  });
+}
 function renderEventList() {
+  ensureEventListDelegation();
   const vis = visibleReports();
   const filtered = !!reportFilter || !isAll();
   let header = '';
@@ -7769,8 +8874,11 @@ function renderEventList() {
   // Hint line doubles as the legend for the change flags, but only when the list actually has them.
   const hintEl = document.querySelector('.events-hint');
   if (hintEl) {
-    const nDev = vis.filter(({r}) => hasDevelopments(r)).length;
-    const nNew = vis.filter(({r}) => isNewEvent(r)).length;
+    let nDev = 0, nNew = 0;
+    for (let k = 0; k < vis.length; k++) {
+      if (hasDevelopments(vis[k].r)) nDev++;
+      if (isNewEvent(vis[k].r)) nNew++;
+    }
     const legend = [nDev ? '▲ ' + nDev + ' with new developments' : '', nNew ? nNew + ' newly logged' : ''].filter(Boolean).join(' · ');
     hintEl.textContent = 'Select an event to load its brief →' + (legend ? '  ' + legend : '');
   }
@@ -7780,22 +8888,15 @@ function renderEventList() {
     const citationCount = (r.urls || []).length;
     const scope = isNational(r.place) ? 'National' : 'Subnational';
     const placeStr = r.place ? esc(r.place) : '';
+    const hostBadge = formatHostCompactForReport(r, 15, true);
     const locLine = placeStr ? `<p class="event-loc" title="${placeStr}"><svg viewBox="0 0 256 256" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M128 16a88.1 88.1 0 0 0-88 88c0 75.3 80 132.17 83.41 134.55a8 8 0 0 0 9.18 0C136 236.17 216 179.3 216 104a88.1 88.1 0 0 0-88-88Zm0 56a32 32 0 1 1-32 32 32 32 0 0 1 32-32Z"/></svg><span class="el-txt">${placeStr}</span></p>` : '';
-    return `<div class="event-item${i===selectedIdx?' selected':''}${hasDevelopments(r)?' has-dev':''}" data-idx="${i}">
+    return `<div class="event-item${i===selectedIdx?' selected':''}${hasDevelopments(r)?' has-dev':''}" data-idx="${i}" role="button" tabindex="0">
       <p class="event-title">${highlightEventTitle(r, false)}</p>
       ${locLine}
-      <div class="event-meta"><span>${r.date} · ${scope}${r.crossover?' · zoonotic':''}${formatHostCompactForReport(r, 15, true) ? ' ' + formatHostCompactForReport(r, 15, true) : ''}</span><span class="tag ${riskTagClass(r.risk)}" title="${r.riskRationale||''}">Risk ${r.risk}</span></div>
+      <div class="event-meta"><span>${r.date} · ${scope}${r.crossover?' · zoonotic':''}${hostBadge ? ' ' + hostBadge : ''}</span><span class="tag ${riskTagClass(r.risk)}" title="${r.riskRationale||''}">Risk ${r.risk}</span></div>
       <div class="event-doc"><span class="doc-badge ${vet.cls}" title="${esc(REPORT_VETTING_TIP)}">${vet.label}</span><span class="doc-meta">${vet.count == null ? 'Vetting details unavailable' : `${vet.count} vetted article${vet.count===1?'':'s'}`} · ${citationCount} citation${citationCount===1?'':'s'}</span>${eventFlagsHtml(r)}</div>
     </div>`;
   }).join('') : '<p style="font-size:13px;color:var(--color-neutral-400);padding:8px 4px">No reports match the current pathogen / region / filter.</p>');
-  const rfBtn = document.getElementById('resetFilters'); if (rfBtn) rfBtn.addEventListener('click', resetFilters);
-  eventListEl.querySelectorAll('.event-item').forEach(el => {
-    el.setAttribute('role','button'); el.setAttribute('tabindex','0');
-    el.addEventListener('click', (e) => { if (e.target.closest('a, .sp-ring-trigger')) return; selectEvent(+el.dataset.idx); });
-    el.addEventListener('keydown', (e) => { if (e.key==='Enter'||e.key===' ') { e.preventDefault(); selectEvent(+el.dataset.idx); } });
-    el.addEventListener('mouseenter', () => { if (mapGroup) mapGroup.selectAll('g.marker-g').filter(d => d.reportIdx === +el.dataset.idx).classed('marker-hi', true); });
-    el.addEventListener('mouseleave', () => { if (mapGroup) mapGroup.selectAll('g.marker-g').classed('marker-hi', false); });
-  });
 }
 function renderBrief() {
   const r = reports[selectedIdx];
@@ -8328,25 +9429,49 @@ function selectEvent(idx) {
     highlightSubLoc = null;
     trendMode = { mode:'national' }; granPref = 'national';
   }
-  renderEventList(); scheduleSelectRender();
+  const hasBanner = !!eventListEl.querySelector('.filter-banner');
+  const wantBanner = !!reportFilter || !isAll();
+  const existingLi = (hasBanner === wantBanner && !reportFilter) ? eventListEl.querySelector('[data-idx="' + idx + '"]') : null;
+  if (existingLi) {
+    eventListEl.querySelectorAll('.event-item.selected').forEach(el => el.classList.remove('selected'));
+    existingLi.classList.add('selected');
+  } else {
+    renderEventList();
+  }
+  syncMapResetBtn();
+  scheduleSelectRender();
   // Scroll the selected report into view. The scroll container is `.events-col` (overflow-y:auto);
   // #eventList itself never scrolls, so measure the item against the container, not #eventList.
-  const li = eventListEl.querySelector('[data-idx="' + idx + '"]');
+  const li = existingLi || eventListEl.querySelector('[data-idx="' + idx + '"]');
   const scroller = eventListEl.closest('.events-col') || eventListEl;
   if (li && scroller) scroller.scrollTop += li.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 8;
   if (r.lonlat) flyToLonlat(r.lonlat);
 }
 // A click (and focusEvent's possible redirect to the visible twin report) used to re-render
 // every panel synchronously, twice. Now selection state updates immediately and the panels
-// render once: map + brief on the next frame, then stats / trend / table.
-let _selRaf = 0, _selT = 0;
-function scheduleSelectRender() {
+// render once without stalling the globe flyTo animation.
+let _selRaf = 0, _selT1 = 0, _selT2 = 0, _selT3 = 0, _selGen = 0, _selRefreshMap = false;
+function scheduleSelectRender(refreshMap = false) {
+  if (refreshMap) _selRefreshMap = true;
   if (_selRaf) return;
+  const gen = ++_selGen;
   _selRaf = requestAnimationFrame(() => {
     _selRaf = 0;
-    renderMap(); renderBrief(); tlSyncToFilter();
-    clearTimeout(_selT);
-    _selT = setTimeout(() => { renderStats(); renderTrendSection(); renderTable(); }, 0);
+    const needFullMap = _selRefreshMap;
+    _selRefreshMap = false;
+    if (isGlobeViewActive() && !needFullMap) { globe.render(); syncMapResetBtn(); }
+    else { renderMap(); }
+    tlSyncToFilter();
+    clearTimeout(_selT1); clearTimeout(_selT2); clearTimeout(_selT3);
+    const runPanels = () => {
+      if (gen !== _selGen) return;
+      if (!_queryEmpty && selectedIdx >= 0) renderBrief();
+      _selT1 = setTimeout(() => { if (gen === _selGen) renderStats(); }, 16);
+      _selT2 = setTimeout(() => { if (gen === _selGen && !_queryEmpty) renderTrendSection(); }, 48);
+      _selT3 = setTimeout(() => { if (gen === _selGen) renderTable(); }, 80);
+    };
+    if (!needFullMap && isGlobeViewActive() && typeof globe.whenIdle === 'function') globe.whenIdle(runPanels);
+    else _selT1 = setTimeout(runPanels, 0);
   });
 }
 function drillNational(country, pathogen) {
@@ -8358,6 +9483,7 @@ function drillNational(country, pathogen) {
   selectedPathogen = pathogen;
   chartPref = 'auto'; granPref = 'national';
   const sel = document.getElementById('disease'); if (sel && [...sel.options].some(o=>o.value===pathogen)) sel.value=pathogen;
+  syncMapResetBtn();
   renderStats(); renderTable();
   if (showSubnational) trendMode = { mode:'subnational', country, pathogen }; else trendMode = { mode:'national' };
   renderTrendSection();
@@ -9194,23 +10320,27 @@ document.getElementById('species').addEventListener('change', (e) => {
   activeSpecies = e.target.value; tablePage = 0;
   // A carried-over drill-down (subnational scope, reportFilter) belongs to the previous species view;
   // clear it so the new species starts from the national/unfiltered overview.
-  resetDrilldowns();
+  resetDrilldowns(true);
   refreshPathogenSelector();
-  renderStats(); renderTable(); renderMap(); renderTrendSection();
   // Brief + event list must reflect the new species scope. If the previously-selected event
   // no longer matches (e.g. picking hippos while a US "Illness of Unknown Etiology" report
   // was open), jump to a species-relevant event; if nothing matches, blank the brief rather
   // than stranding an unrelated report open.
-  renderEventList();
   const visEvents = visibleReports();
+  if (highlightedCountry && !visEvents.some(({r}) => r.geoCountry === highlightedCountry)) highlightedCountry = null;
   if (visEvents.length) {
-    if (!visEvents.some(({i}) => i === selectedIdx)) selectEvent(visEvents[0].i);
-    else renderBrief();
+    if (!visEvents.some(({i}) => i === selectedIdx)) {
+      selectedIdx = visEvents[0].i;
+      evidenceExpanded = false;
+    }
   } else {
     selectedIdx = -1;
-    if (briefContentEl) briefContentEl.innerHTML = `<p style="font-size:13px;color:var(--ink-3);margin:0">No event reports match host <strong>${activeSpecies}</strong> under the current filters.</p>`;
+    if (briefContentEl) briefContentEl.innerHTML = `<p style="font-size:13px;color:var(--ink-3);margin:0">No event reports match host <strong>${esc(activeSpecies)}</strong> under the current filters.</p>`;
     if (briefMetaEl) briefMetaEl.innerHTML = '';
   }
+  renderEventList();
+  syncMapResetBtn();
+  scheduleSelectRender(true);
   if (typeof flyToFilteredMarkers === 'function') flyToFilteredMarkers();
   rerenderTimelineIfShown();
 });
@@ -9372,7 +10502,7 @@ document.getElementById('dataReportBody').addEventListener('click', (e)=>{
   renderDataReportBody();
 });
 document.addEventListener('keydown', (e)=>{ if(e.key==='Escape'){ const bk=document.getElementById('dataReportBackdrop'); if(bk && bk.style.display!=='none') closeDataReport(); } });
-requestAnimationFrame(() => { const gb = [...document.querySelectorAll('#mapViewSeg .seg-opt')].find(b=>b.dataset.view==='globe'); if (gb && typeof maplibregl !== 'undefined') gb.click(); });
+requestAnimationFrame(() => { const gb = [...document.querySelectorAll('#mapViewSeg .seg-opt')].find(b=>b.dataset.view==='globe'); if (gb) gb.click(); });
 </script>
 <script>
 /* Toolbar custom dropdowns — progressive enhancement over the native <select>s.
