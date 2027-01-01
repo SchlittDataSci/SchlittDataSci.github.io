@@ -76,9 +76,24 @@ window.OSINT_TRACKERS = {
 (function () {
   var params = new URLSearchParams(window.location.search);
   var rawId = (params.get('tracker') || 'public').trim().toLowerCase();
+  rawId = ({food_crops:'crop',food_livestock:'livestock',crops:'crop'})[rawId] || rawId;
+  // Only configure IDs for workbooks approved for this deployment's audience.
+  const foodBooks = {crop:'1GXxZ-0zKzY1_wjfxpYgAZNf4_llDBIVVQ5BCCWw8KfU', livestock:'10SHa44pl2VcpngB1cCKBOAsIXlPtZJAFA_DveFZB4g0'};
+  const tabs = {figures:'Outcome Measurements', reports:'Merged Zoonotic Data',raw:'Merged Raw Report',
+    censor:'Censored',developments:'Situational Developments',forecast:'Outcome Forecasts',
+    experimentMeta:'Experiment Metadata',pathogenCatalog:'Pathogen Catalog'};
+  for (const key of ['crop','livestock']) {
+    const entry = window.OSINT_TRACKERS[key];
+    const id = foodBooks[key];
+
+    if (!/^[a-zA-Z0-9_-]{20,120}$/.test(id||'')) continue;
+    entry.sheetEditUrl = 'https://docs.google.com/spreadsheets/d/'+id;
+    entry.feeds = Object.fromEntries(Object.entries(tabs).map(([k,t])=>[k,entry.sheetEditUrl+'/gviz/tq?tqx=out:csv&headers=1&sheet='+encodeURIComponent(t)]));
+  }
   var cfg = Object.hasOwn(window.OSINT_TRACKERS, rawId) ? window.OSINT_TRACKERS[rawId] : window.OSINT_TRACKERS.public;
   window.ACTIVE_TRACKER = cfg;
   window.ACTIVE_TRACKER_ID = cfg.id;
+  document.documentElement.dataset.tracker = cfg.id;
 
   if (cfg.id !== 'public') {
     var meta = document.createElement('meta');
@@ -958,6 +973,22 @@ window.OSINT_TRACKERS = {
 <!-- ?v= forces phones to fetch the new files after a deploy; bump it whenever mobile/ changes -->
 <link rel="stylesheet" href="mobile/mobile.css?v=20261210a">
 <script src="mobile/mobile.js?v=20261013b"></script>
+<style>
+#foodPanel{margin:18px 0;padding:20px;min-width:0}
+#foodPanel[hidden],#foodPanel [hidden],.foodEmpty .wrap>:is(.grid-main,.row-2col,.section-label,.table-card,.lead-strip),.plantsOnly :is(.summary-card,.plots-card,#leadStrip,#mapMetricSeg [data-metric=cases],#mapMetricSeg [data-metric=deaths]){display:none!important}
+.plantsOnly .grid-main,.plantsOnly .row-2col{grid-template-columns:minmax(0,1fr)!important}
+.foodTop{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:13px}
+#foodTitle{margin:0 auto 0 0}
+#foodNote{color:var(--color-text);opacity:.85;margin:10px 0 14px;white-space:normal;line-height:1.55}
+#foodList article{display:grid;grid-template-columns:minmax(155px,1fr) minmax(160px,1.2fr) minmax(220px,2fr) minmax(110px,.85fr);gap:16px;padding:14px 0;border-top:1px solid color-mix(in srgb,var(--color-text) 17%,transparent);font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+#foodList small{display:block;color:var(--ink-3);font-size:12px}
+#foodList a{color:var(--color-text);text-decoration:underline}
+#foodList b{font-weight:600}
+#foodList mark{display:inline-block;border-radius:4px;background:#d8f3e4;color:#14382b;padding:2px 7px;font-size:12px}
+#foodPager{justify-content:flex-end;margin-top:10px}
+#foodURL{width:min(400px,90%);margin:5px}
+@media(max-width:820px){#foodList article{grid-template-columns:1fr 1fr;gap:8px}#foodList article>div:nth-child(3){grid-column:1/-1}#foodList article>div:last-child{grid-column:1/-1}#foodPanel{padding:14px}}
+</style>
 </head>
 <body class="preload">
 <!-- Terms gate: namespaced per tracker; retracts CC text automatically on commercial trackers. -->
@@ -1172,6 +1203,14 @@ window.OSINT_TRACKERS = {
     <button type="button" class="btn btn-primary" id="dataReportBtn" title="Per-pathogen data availability — mapped events, event reports, plot days, sources, figures and raw rows"><span class="dr-sheen" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="dr-label"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M9.5 20V4M15 20v-7M20.5 20V8"></path></svg>Data report</span></button>
   </div>
 
+  <section id="foodPanel" hidden class="card elev-sm" aria-label="Agricultural observations">
+    <div class="foodTop"><h2 id="foodTitle" class="card-title"></h2><span id="foodTotal" aria-live="polite"></span>
+      <label id="firstLabel"><input type="checkbox" id="firstOnly"> First detections only</label>
+      <button type="button" class="btn btn-secondary btn-sm" id="foodExport">Export observations</button></div>
+    <p class="card-meta" id="foodNote"></p>
+    <div id="foodList"></div>
+    <div class="foodTop" id="foodPager" hidden><button class="btn btn-secondary btn-sm" id="foodPrev">Previous</button><span id="foodPage"></span><button class="btn btn-secondary btn-sm" id="foodNext">Next</button></div>
+  </section>
   <p class="section-label"><span class="sl-num">01</span> Situation<span class="sl-rule"></span></p>
   <div class="lead-strip" id="leadStrip" style="display:none">
     <div class="lead-main">
@@ -1440,6 +1479,15 @@ window.OSINT_TRACKERS = {
 <script>
 const ACTIVE_CFG = window.ACTIVE_TRACKER;
 const TRACKER_ID = window.ACTIVE_TRACKER_ID || 'public';
+const foodMode = ['crop','livestock'].includes(TRACKER_ID);
+const plantFields = [['Confirmed sites','crop_confirmed_sites'],['Suspected sites','crop_suspected_sites'],['Extent','crop_extent'],['Loss','crop_loss'],['Plants destroyed','crop_destroyed']];
+const firstClaim = r => /^yes$/i.test(cleanText(r.crop_first_detection));
+function plantFacts(r) {
+  if (TRACKER_ID !== 'crop') return [];
+  const facts = plantFields.filter(([,k])=>cleanText(r[k])).map(([name,k])=>name+' · '+cleanText(r[k]));
+  if(firstClaim(r)) facts.unshift('First detection reported');
+  return facts;
+}
 const GSHEET_CSV_URL = ACTIVE_CFG.feeds?.figures;
 const GSHEET_DEVELOPMENTS_URL = ACTIVE_CFG.feeds?.developments;
 const GSHEET_CENSOR_URL = ACTIVE_CFG.feeds?.censor;
@@ -1572,10 +1620,10 @@ function fetchCensor() {
   return withTimeout(d3.csv(GSHEET_CENSOR_URL), 15000, 'quarantine list').then(rows => {
     censorRules = parseCensorRules(rows || []);
     censorState = 'live';
-    if (typeof rawArticlesSource !== 'undefined' && rawArticlesSource) reapplyRawCensor();
+    if (!foodMode && typeof rawArticlesSource !== 'undefined' && rawArticlesSource) reapplyRawCensor();
   }).catch(err => {
     censorRules = []; censorState = 'unavailable';
-    if (typeof rawArticlesSource !== 'undefined' && rawArticlesSource) reapplyRawCensor();
+    if (!foodMode && typeof rawArticlesSource !== 'undefined' && rawArticlesSource) reapplyRawCensor();
     console.warn('[censor] quarantine list unreachable — showing unfiltered:', err && (err.message || err));
   });
 }
@@ -1865,14 +1913,14 @@ document.getElementById('investigatorGroup').addEventListener('change', (e) => {
   applyGroupFilters();
 });
 function openTrackerSwitcher() {
-  const trackers = Object.values(window.OSINT_TRACKERS || {}).filter(t => t && t.feeds);
+  const trackers = Object.values(window.OSINT_TRACKERS || {}).filter(Boolean);
   const currentId = window.ACTIVE_TRACKER_ID || 'public';
   const rowsHtml = trackers.map(t => {
     const active = t.id === currentId;
     const mark = Array.isArray(t.shortMark) ? t.shortMark.join('-') : t.id.toUpperCase();
     const badge = active
       ? '<span class="tag tag-accent">Current</span>'
-      : (t.isCommercial ? '<span class="tag">Preview</span>' : '<span class="tag">Public</span>');
+      : !t.feeds ? '<span class="tag">Awaiting feed</span>' : (t.isCommercial ? '<span class="tag">Preview</span>' : '<span class="tag">Public</span>');
     return `<button type="button" class="tracker-pick${active ? ' is-active' : ''}" data-tracker-id="${esc(t.id)}"${active ? ' aria-current="true"' : ''}>
       <div class="tracker-pick-head">
         <span class="tracker-pick-mark">${esc(mark)}</span>
@@ -1883,7 +1931,7 @@ function openTrackerSwitcher() {
     </button>`;
   }).join('');
   openDialog('Switch experiment view',
-    `<p style="font-size:13px;color:var(--ink-3);margin:0 0 12px;line-height:1.5">Select a configured surveillance tracker to load its live feed and layout.</p>` +
+    `<p style="font-size:13px;color:var(--ink-3);margin:0 0 12px;line-height:1.5">Choose a surveillance tracker. Unconnected views require an output workbook.</p>` +
     `<div class="tracker-pick-list">${rowsHtml}</div>`);
   const body = document.getElementById('drillBody');
   if (!body) return;
@@ -2039,6 +2087,7 @@ function displayRecords() {
 // The forecast model fits human outcome series only — never overlay it on animal-host views.
 function forecastAllowed() { return activeSpecies === ALL_SPECIES || isHumanHost(activeSpecies); }
 function renderStats() {
+  if(foodMode) renderFood();
   requestAnimationFrame(renderArticleFunnel);
   if (!dataLoaded) return;
   const all = isAll();
@@ -2581,6 +2630,7 @@ function isHumanHost(s) { return HUMAN_HOST.test(cleanText(s)); }
 // A row counts as an animal outbreak when every recorded host for it is non-human — in which
 // case its "deaths" are animals that died or were culled, not human fatalities.
 function isAnimalRow(r) {
+  if(TRACKER_ID==='crop') return false;
   const hosts = hostFor(r).split(' / ').map(s => s.trim()).filter(Boolean);
   return hosts.length > 0 && hosts.every(x => !isHumanHost(x));
 }
@@ -2613,7 +2663,13 @@ function resetDrilldowns(skipList = false) {
 }
 function populateSpeciesSelect() {
   const sel = document.getElementById('species');
-  if (!sel || !allRows.length) return;
+  if (!sel || (!foodMode && !allRows.length)) return;
+  if (foodMode) {
+    const names = [...new Set([...allRows.map(r=>r.species), ...(rawArticles||[]).map(r=>r.host_species)].map(cleanText).filter(Boolean))].sort();
+    if(!names.includes(activeSpecies)) activeSpecies=ALL_SPECIES;
+    sel.replaceChildren(...[ALL_SPECIES,...names].map(v=>new Option(v,v,false,v===activeSpecies)));
+    return;
+  }
   // Figures recorded per host — the count in each option label.
   const hits = {};
   allRows.forEach(r => { const s = cleanText(r.species); if (!s) return; hits[s] = (hits[s]||0) + 1; });
@@ -2630,7 +2686,7 @@ function populateSpeciesSelect() {
 }
 function exportTableCsv() {
   const cols = [['country','Location'],['disease','Pathogen'],['host','Host species'],['cases','Confirmed cases'],
-    ['deaths', (activeSpecies !== ALL_SPECIES && !isHumanHost(activeSpecies)) ? 'Animals culled / died' : 'Confirmed deaths'],['cfr','CFR %'],['date','Last updated'],['sources','Sources (independent domains)'],['vettings','Stored article-vetting links'],['vetStatus','Vetted?'],['articles','Distinct source URLs'],
+    ['deaths', (TRACKER_ID!=='crop' && activeSpecies !== ALL_SPECIES && !isHumanHost(activeSpecies)) ? 'Animals culled / died' : 'Confirmed deaths'],['cfr','CFR %'],['date','Last updated'],['sources','Sources (independent domains)'],['vettings','Stored article-vetting links'],['vetStatus','Vetted?'],['articles','Distinct source URLs'],
     ['status','Status'],['figureLoc','Figure location string'],
     ['sourceUrl','Figure source URL'],['sourceUrls','All source article URLs']];
   const q = v => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
@@ -2960,6 +3016,7 @@ function updatePager(total) {
   document.getElementById('pagerNext').disabled = to >= total;
 }
 function renderTable() {
+  if(foodMode) renderFood();
   if (!dataLoaded) {
     const tb = document.getElementById('reportRows');
     if (tb) tb.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--ink-3);padding:20px">Loading live data…</td></tr>';
@@ -3012,7 +3069,7 @@ function renderTable() {
   titleEl.textContent = subnational ? `${rec.country} · ${rec.disease} — subnational reports` : 'Latest figures by location — national events';
   if (thFirst && thFirst.firstChild) thFirst.firstChild.textContent = subnational ? 'Subnational location' : 'Country';
   const thDeaths = document.getElementById('thDeaths');
-  const animalView = activeSpecies !== ALL_SPECIES && !isHumanHost(activeSpecies);
+  const animalView = TRACKER_ID!=='crop' && activeSpecies !== ALL_SPECIES && !isHumanHost(activeSpecies);
   if (thDeaths && thDeaths.firstChild) thDeaths.firstChild.textContent = animalView ? 'Animals culled / died' : 'Confirmed deaths';
   const body = document.getElementById('reportRows');
   const more = document.getElementById('tableMore');
@@ -3618,6 +3675,10 @@ function scopeCtx() {
     (allRows || []).forEach(r => { const c = geoCountry(r.location); if (!c) return; const k = c + '||' + r.pathogen; fig.add(k); if (cleanText(r.species) === activeSpecies) sp.add(k); });
   }
   const q = String(locationQuery || '').toLowerCase();
+  if(foodMode && sp) (rawArticles||[]).forEach(r=>{
+    const c=geoCountry(r.location)||geoCountry(r.country); if(!c)return;
+    const key=c+'||'+r.pathogen; fig.add(key); if(cleanText(r.host_species)===activeSpecies) sp.add(key);
+  });
   _scopeMemo = { sig, rows: allRows, sp, fig, q,
     region: c => activeRegion === 'All regions' || (!!c && REGION_BY_COUNTRY[c] === activeRegion),
     host: (c, p) => !sp || sp.has(c + '||' + p) || !fig.has(c + '||' + p),
@@ -8331,6 +8392,7 @@ function fetchSheet() {
     // that the measurement side of the index exists.
     if (reports.length) { renderEventList(); renderBrief(); }
   } else {
+    if(foodMode) { records=[]; allRows=[]; return; }
     throw new Error('empty live dataset');
   }
   }).catch(err => {
@@ -9648,6 +9710,7 @@ function fetchReports() {
 function setSync(html, title) { syncTagEl.innerHTML = html; if (title) syncTagEl.setAttribute('title', title); else syncTagEl.removeAttribute('title'); }
 function loadLiveData(manual) {
   if (!ACTIVE_CFG.feeds || !window.dashboardTermsAcknowledged) return;
+  if(foodMode) return loadFood();
   if (manual) sheetRetries = 0;
   // On a retry before any data has loaded, restore the loading shimmer and clear the error state.
   if (!dataLoaded) { document.body.classList.add('preload'); document.body.classList.remove('dataerror'); }
@@ -9677,6 +9740,14 @@ function loadLiveData(manual) {
   });
 }
 function startDashboardFeeds() {
+  if(foodMode && !ACTIVE_CFG.feeds) {
+    document.body.classList.remove('preload');
+    document.body.classList.add('foodEmpty');
+    document.getElementById('syncBtn').disabled=true;
+    setSync('Awaiting workbook');
+    setTimeout(renderFood,0);
+    return;
+  }
   if (!ACTIVE_CFG.feeds) {
     document.body.classList.remove('preload');
     document.getElementById('pageSub').textContent = 'No live data feed is configured for this demo.';
@@ -9691,11 +9762,11 @@ function startDashboardFeeds() {
   }
   loadLiveData();
   setupIdleAutoRefresh();
-  loadExperimentMetadata();
+  if(!foodMode) loadExperimentMetadata();
 }
 
 document.addEventListener('dashboard-terms-acknowledged', startDashboardFeeds, { once: true });
-if (window.dashboardTermsAcknowledged) startDashboardFeeds();
+if (window.dashboardTermsAcknowledged) { if(foodMode) setTimeout(startDashboardFeeds,0); else startDashboardFeeds(); }
 document.getElementById('syncBtn').addEventListener('click', () => loadLiveData(true));
 // Auto-refresh live sheets after 1 hour (3,600,000 ms) of user inactivity
 function setupIdleAutoRefresh() {
@@ -10065,11 +10136,13 @@ function reapplyRawCensor() {
   if (rawArticlesState === 'ready') document.dispatchEvent(new CustomEvent('rawarticles'));
 }
 function ensureRawArticles(force = false) {
+  if(foodMode && censorState!=='live') return;
   if (!GSHEET_RAW_URL || !window.dashboardTermsAcknowledged) return;
   // Manual sync must refresh source evidence too, including retrying an earlier failure.
   if (rawArticlesState === 'loading' || (!force && rawArticlesState !== 'idle')) return;
   rawArticlesState = 'loading';
   return withTimeout(d3.csv(GSHEET_RAW_URL), 45000, 'source articles').then(rows => {
+    if(foodMode && !['host_species','url'].every(k=>rows.columns.includes(k))) throw new Error('Unexpected raw report schema');
     rawArticlesSource = rows || [];
     rawArticlesSource.forEach(r => {
       r.pathogen = rememberPathogenFamily(
@@ -10094,7 +10167,9 @@ function ensureRawArticles(force = false) {
 // rows (a single anthrax story became 15). Collapse rows sharing the same article URL, host and
 // extracted fact to one representative, preferring a national-scope location. Distinct facts, distinct
 // hosts, configured pathogens and independent articles are all preserved — this removes only genuine duplicate re-reports.
-function rawFactSig(r){ const f = rawNumericFact(r); return f ? (f.label + '=' + (f.num!=null ? f.num : f.text)) : ''; }
+function rawFactSig(r){
+  if(foodMode) return JSON.stringify([r.url,r.event_location,r.location,r.country,r.report_date||r.date,r.published,...plantFacts(r),...RAW_MEASURES.map(([,k])=>cleanText(r[k]))]);
+ const f = rawNumericFact(r); return f ? (f.label + '=' + (f.num!=null ? f.num : f.text)) : ''; }
 function rawDedupe(rows){
   const groups = new Map();
   (rows||[]).forEach((r,i) => {
@@ -10123,6 +10198,7 @@ function rawFiltered() {
   }
   if (!isAll() && selectedPathogen) rows = rows.filter(r => r.pathogen === selectedPathogen);
   if (activeSpecies !== ALL_SPECIES) rows = rows.filter(r => cleanText(r.host_species) === activeSpecies);
+  if(foodMode && activeRegion!=='All regions') rows=rows.filter(r=>REGION_BY_COUNTRY[geoCountry(foodPlace(r))||geoCountry(r.country)]===activeRegion);
   const q = locationQuery.toLowerCase();
   if (q) rows = rows.filter(r => ((r.title||'') + ' ' + (r.title_translated||'') + ' ' + (r.location||'') + ' ' + (r.pathogen||'') + ' ' + (r.domain||'')).toLowerCase().includes(q));
   return rawDedupe(rows);
@@ -10151,6 +10227,8 @@ function rawNumericFact(r) {
 // humans-only species_affected carries no information beyond the row itself — so all
 // three fall through to "no fact" rather than improvising a claim.
 function rawFactOf(r) {
+  const plants=plantFacts(r);
+  if(plants.length) return {label:'crop observation',num:null,text:plants.join(' • ')};
   const n = rawNumericFact(r);
   if (n) return n;
   const cross = parsePyish(r.flag_crossover_events);
@@ -10171,6 +10249,7 @@ function rawFactOf(r) {
 const factVettings = new Map(); // pathogen|location|measure|value -> Set of normalised article URLs
 let rawMaxVettingScore = 0;
 function factVetKey(r) {
+  if(plantFacts(r).length) return null;
   for (const [, k] of RAW_MEASURES) {
     const val = cleanText(r[k]);
     if (val) return (r.pathogen || '') + '|' + (r.location || '') + '|' + k + '|' + val;
@@ -10188,6 +10267,81 @@ function normVetScore(r) {
   if (!isFinite(v) || rawMaxVettingScore <= 0) return 0;
   return Math.round(Math.log1p(Math.max(0, v)) / Math.log1p(rawMaxVettingScore) * 1000) / 10;
 }
+var foodPageNo=0,foodFilterKey='',foodBusy=false,foodError='',foodShown=[];
+function foodId(id){return document.getElementById(id)}
+function foodPlace(r){return cleanText(r.event_location)||cleanText(r.location)||cleanText(r.location_raw)||cleanText(r.country)}
+function foodDay(r){return toISODate(r.published)||toISODate(r.report_date)||toISODate(r.date)||cleanText(r.published)}
+function foodMeasures(r){return plantFacts(r).length?plantFacts(r):RAW_MEASURES.filter(([,k])=>cleanText(r[k])).map(([label,k])=>label+' · '+cleanText(r[k]))}
+function renderFood(){
+  if(typeof foodPageNo==='undefined'|| !foodMode || !foodId('foodList'))return;
+  const crop=TRACKER_ID==='crop', panel=foodId('foodPanel');
+  panel.hidden=false;
+  foodId('firstLabel').hidden=!crop;
+  foodId('foodTitle').textContent=crop?'Crop observations':'Livestock observations';
+
+  const unavailable=!ACTIVE_CFG.feeds||foodBusy||foodError||rawArticlesState!=='ready';
+  const first=crop&&foodId('firstOnly').checked;
+  const key=JSON.stringify([first,activeRegion,activeSpecies,locationQuery,selectedPathogen,activePathoGroup,activeInvestigatorGroup]);
+  if(foodFilterKey!==key){foodFilterKey=key;foodPageNo=0}
+  const rows=unavailable?[]:rawFiltered().filter(r=>(!first||firstClaim(r))&&(activeRegion==='All regions'||REGION_BY_COUNTRY[geoCountry(foodPlace(r))||geoCountry(r.country)]===activeRegion)).sort((a,b)=>foodDay(b).localeCompare(foodDay(a)));
+  foodShown=rows;
+  const plantOnly=crop && (!allRows.length || (activeSpecies!==ALL_SPECIES&&!isHumanHost(activeSpecies)) || (!isAll()&&!allRows.some(r=>r.pathogen===selectedPathogen)));
+  document.body.classList.toggle('plantsOnly',plantOnly);
+  foodId('foodTotal').textContent=unavailable?'':rows.length.toLocaleString()+' source rows';
+  foodId('foodNote').textContent=foodBusy?'Checking the latest source reports…':foodError|| (crop?'Each row preserves the source’s units. First detections are claims about the reported place. Crop figures are excluded from clinical statistics, forecasts and numeric vetting.':'Source reports may include human illness. Animal culls are shown separately from reported deaths.');
+  foodId('foodExport').disabled=!rows.length;
+  const pages=Math.max(1,Math.ceil(rows.length/6));
+  foodPageNo=Math.min(pages-1,Math.max(0,foodPageNo||0));
+  foodId('foodPager').hidden=pages<=1;
+  foodId('foodPage').textContent=(foodPageNo+1)+' / '+pages;
+  foodId('foodPrev').disabled=!foodPageNo;
+  foodId('foodNext').disabled=foodPageNo+1>=pages;
+  foodId('foodList').innerHTML=rows.slice(foodPageNo*6,foodPageNo*6+6).map(r=>{
+    const place=foodPlace(r),day=foodDay(r),facts=foodMeasures(r),url=cleanText(r.url);
+    const source=/^https?:\/\//i.test(url)?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(cleanText(r.domain)||'View source')+' ↗</a>':'Source unavailable';
+    return '<article><div><b>'+esc(r.pathogen)+'</b><small>'+esc(cleanText(r.host_species))+'</small></div><div>'+esc(place)+'<small>'+esc(day)+'</small></div><div>'+ (facts.map(t=>t==='First detection reported'?'<mark>'+t+'</mark>':esc(t)).join('<br>')||'No quantitative finding')+'</div><div>'+source+'</div></article>';
+  }).join('')|| (unavailable?'':'No observations match these filters.');
+}
+async function loadFood(){
+  if(foodBusy)return;
+  foodId('disease').replaceChildren(new Option('All pathogens',ALL));
+  foodBusy=true;foodError='';foodPageNo=0;
+  document.body.classList.add('foodEmpty');
+  document.body.classList.remove('preload','dataerror');
+  setSync('Checking feeds…');renderFood();
+  try {
+    await fetchCensor();
+    if(censorState!=='live') throw new Error('Waiting for the Censored tab. Check workbook access and setup, then sync again.');
+    rawArticles=null;rawArticlesSource=null;rawArticlesState='idle';
+    records=[];allRows=[];reports=[];reportPathoLocs=[];forecastIndex.clear();DATASET_MAX='';
+    await ensureRawArticles(true);
+    if(rawArticlesState!=='ready')throw new Error('Source reports unavailable. Check the workbook and retry.');
+    const checks=await Promise.allSettled([fetchSheet(),fetchReports(),fetchDevelopments(),fetchForecast()]);
+    dataLoaded=true;_scopeMemo=null;
+    populateSpeciesSelect();refreshPathogenSelector();
+    if(!allRows.length) DATASET_MAX=rawArticles.reduce((max,r)=>foodDay(r)>max?foodDay(r):max,'');
+    if((!allRows.length || TRACKER_ID==='crop') && tableMode!=='raw') document.querySelector('#tableModeSeg [data-mode=raw]').click();
+    document.body.classList.remove('foodEmpty');
+    renderAll();renderEventList();renderBrief();
+    const partial=checks.some(t=>t.status==='rejected');
+    setSync(partial?'Sources loaded · some feeds unavailable':'Updated '+new Date().toLocaleTimeString('en-GB'));
+  }catch(err){
+    foodError=err.message||'Unable to load data.';dataLoaded=false;
+    document.body.classList.add('foodEmpty');setSync('Feed unavailable · retry');
+  }finally{foodBusy=false;renderFood()}
+}
+if(foodMode){
+  foodId('firstOnly').onchange=renderFood;
+  foodId('foodPrev').onclick=()=>{foodPageNo--;renderFood()};
+  foodId('foodNext').onclick=()=>{foodPageNo++;renderFood()};
+  foodId('foodExport').onclick=()=>{
+    const keys=['pathogen','host_species','event_location','location','country','published','report_date',...(TRACKER_ID==='crop'?[...plantFields.map(x=>x[1]),'crop_first_detection']:[]),...RAW_MEASURES.map(x=>x[1]),'domain','url'];
+    const quote=v=>'"'+cleanText(v).replace(/^[=+@-]/,m=>"'"+m).replace(/"/g,'""')+'"';
+    const csv=[keys.join(','),...foodShown.map(r=>keys.map(k=>quote(r[k])).join(','))].join('\r\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download=TRACKER_ID+'-observations.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+  };
+}
+
 function rawPublishedOf(r) {
   const m = (r.published || '').match(/^(\d{4})(\d{2})(\d{2})/);
   return m ? new Date(m[1] + '-' + m[2] + '-' + m[3]).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: '2-digit' }) : (r.date || '').replace('Report_', '');
@@ -10239,12 +10393,12 @@ function renderRawTable() {
     const proxRaw = parseFloat(r.functional_proximity_score);
     const combRaw = parseFloat(r.combined_score);
     return `<tr>
-      <td style="min-width:220px"><div class="raw-row-title">${t || '—'}</div>${tt && tt !== t ? `<div class="raw-row-trans">${tt}</div>` : ''}</td>
-      <td>${r.url ? `<a href="${r.url}" target="_blank" rel="noopener">${cleanText(r.domain) || 'link'} ↗</a>` : '—'}</td>
-      <td>${cleanText(r.pathogen) || '—'}</td>
-      <td>${cleanText(r.location) || '—'}</td>
-      <td>${cleanText(r.host_species) || '—'}</td>
-      <td>${fact.text}</td>
+      <td style="min-width:220px"><div class="raw-row-title"> ${esc(t) || '—'}</div>${tt && tt !== t ? `<div class="raw-row-trans">${esc(tt)}</div>` : ''}</td>
+      <td>${/^https?:\/\//i.test(r.url||'') ? `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(cleanText(r.domain)) || 'link'} ↗</a>` : '—'}</td>
+      <td>${esc(cleanText(r.pathogen)) || '—'}</td>
+      <td>${esc(cleanText(r.location)) || '—'}</td>
+      <td>${esc(cleanText(r.host_species)) || '—'}</td>
+      <td>${esc(fact.text)}</td>
       <td title="Pipeline article_vetting_score ${isFinite(vetRaw) ? vetRaw.toFixed(1) : '—'}, log-normalised here to a 0–100 scale">${normVetScore(r).toFixed(1)}</td>
       <td title="Distinct articles reporting this exact fact (pathogen, location, measure and value).">${factVetCount(r) || '—'}</td>
       <td title="Functional proximity score (0–1)${isFinite(combRaw) ? ` · pipeline combined score ${combRaw.toFixed(1)}` : ''}">${isFinite(proxRaw) ? proxRaw.toFixed(2) : '—'}</td>
