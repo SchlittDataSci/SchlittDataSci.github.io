@@ -1205,8 +1205,8 @@ window.OSINT_TRACKERS = {
 
   <section id="foodPanel" hidden class="card elev-sm" aria-label="Agricultural observations">
     <div class="foodTop"><h2 id="foodTitle" class="card-title"></h2><span id="foodTotal" aria-live="polite"></span>
-      <label id="firstLabel"><input type="checkbox" id="firstOnly"> First detections only</label>
-      <button type="button" class="btn btn-secondary btn-sm" id="foodExport">Export observations</button></div>
+      <label id="firstLabel" hidden><input type="checkbox" id="firstOnly"> First detections only</label>
+      <button type="button" class="btn btn-secondary btn-sm" id="foodExport" hidden>Export observations</button></div>
     <p class="card-meta" id="foodNote"></p>
     <div id="foodList"></div>
     <div class="foodTop" id="foodPager" hidden><button class="btn btn-secondary btn-sm" id="foodPrev">Previous</button><span id="foodPage"></span><button class="btn btn-secondary btn-sm" id="foodNext">Next</button></div>
@@ -10276,10 +10276,10 @@ function renderFood(){
   if(typeof foodPageNo==='undefined'|| !foodMode || !foodId('foodList'))return;
   const crop=TRACKER_ID==='crop', panel=foodId('foodPanel');
   panel.hidden=false;
-  foodId('firstLabel').hidden=!crop;
   foodId('foodTitle').textContent=crop?'Crop observations':'Livestock observations';
 
   const unavailable=!ACTIVE_CFG.feeds||foodBusy||foodError||rawArticlesState!=='ready';
+  panel.hidden=!unavailable;               // only for "loading" and "unavailable" messages; the rows are in the table below
   const first=crop&&foodId('firstOnly').checked;
   const key=JSON.stringify([first,activeRegion,activeSpecies,locationQuery,selectedPathogen,activePathoGroup,activeInvestigatorGroup]);
   if(foodFilterKey!==key){foodFilterKey=key;foodPageNo=0}
